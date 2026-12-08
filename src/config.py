@@ -28,6 +28,14 @@ LLM_MODEL = os.getenv("LLM_MODEL", "command-a-03-2025")
 RERANK_CUTOFF = float(os.getenv("RERANK_CUTOFF", "0.1"))
 PROJECT_PATH = os.getenv("PROJECT_PATH")
 
+# --- Stage B: retrieval & validation settings used by the workflows ---
+SIMILARITY_TOP_K = 15          # how many candidates the vector search returns
+COSINE_CUTOFF = 0.2            # drop candidates below this cosine similarity
+RERANK_TOP_N = 8               # how many chunks survive the rerank
+MAX_SEARCH_ATTEMPTS = int(os.getenv("MAX_SEARCH_ATTEMPTS", "2"))  # 1 = no retry
+MIN_QUESTION_CHARS = 3
+MAX_QUESTION_CHARS = 1000
+
 SOURCES = [
     {
         "tool": "claude_code",

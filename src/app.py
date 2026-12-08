@@ -1,38 +1,29 @@
-"""ממשק צ'אט עם Gradio."""
+"""Chat UI (Gradio). Stage B: every question runs through DocsQAWorkflow."""
 import gradio as gr
-from config import RERANK_CUTOFF
+
+from query_workflow import build_workflow, format_result
+
+workflow = build_workflow()   # built once; every run gets its own Context (State)
 
 
-from query_engine import build_query_engine, format_sources
-
-engine = build_query_engine()
-
-
-def chat(message: str, history) -> str:
-    if not message or not message.strip():
-        return "נא לכתוב שאלה 🙂"
+async def chat(message: str, history) -> str:
     try:
-        response = engine.query(message)
+        result = await workflow.run(question=message)
     except Exception as e:
-        print(f"[שגיאה] {type(e).__name__}: {e}")   # הפרטים המלאים לטרמינל
+        print(f"[error] {type(e).__name__}: {e}")   # full details go to the terminal
         return "⚠️ אירעה שגיאה בפנייה לשירות. נסי שוב בעוד רגע."
-    top_score = max((n.score or 0) for n in response.source_nodes)
-    warning = ""
-    if top_score < RERANK_CUTOFF:
-        warning = ("⚠️ *ביטחון נמוך: לא נמצא קטע שעונה ישירות על השאלה. "
-                   "התשובה מבוססת על הקטעים הקרובים ביותר.*\n\n")
-    return f"{warning}{response.response}\n\n**מקורות:**\n{format_sources(response)}"
-    return f"{response.response}\n\n**מקורות:**\n{format_sources(response)}"
+    return format_result(result)
+
 
 demo = gr.ChatInterface(
     fn=chat,
     title="🔎 מה הולך פה? - שאלות על התיעוד של כלי ה-AI",
-    description="שאלות על קבצי ה-md של Claude Code ו-Kiro",
+    description="שאלות על קבצי ה-md של Claude Code, Kiro ותיעוד הפרויקט",
     examples=[
         "איך מתקינים ומריצים את המערכת?",
         "מה הצבע העיקרי שנבחר לעיצוב?",
         "אילו הנחיות קיימות לגבי RTL?",
-        "איזה רכיב הוגדר כרגיש במיוחד?",
+        "אילו פיצ'רים נוספו לפרויקט?",
     ],
 )
 

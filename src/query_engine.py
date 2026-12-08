@@ -1,10 +1,18 @@
 """
-שאלה -> Retrieve -> Postprocess -> Synthesize -> תשובה
+The building blocks of the query side: retriever, reranker, LLM, synthesizer.
+
+- Stage A uses them as a linear pipeline (build_query_engine).
+- Stage B uses the same blocks, but each one runs inside its own Workflow step
+  (see query_workflow.py), so the flow can branch and retry.
 """
+from dataclasses import dataclass
+
 from llama_index.core import PromptTemplate, VectorStoreIndex, get_response_synthesizer
 from llama_index.core.postprocessor import SimilarityPostprocessor
 from llama_index.core.query_engine import RetrieverQueryEngine
+from llama_index.core.response_synthesizers import BaseSynthesizer
 from llama_index.core.retrievers import VectorIndexRetriever
+from llama_index.core.schema import NodeWithScore
 from llama_index.embeddings.cohere import CohereEmbedding
 from llama_index.llms.cohere import Cohere
 from llama_index.postprocessor.cohere_rerank import CohereRerank
@@ -12,19 +20,19 @@ from llama_index.vector_stores.pinecone import PineconeVectorStore
 from pinecone import Pinecone
 
 from config import (
-    COHERE_API_KEY, EMBED_MODEL, LLM_MODEL, RERANK_MODEL, RERANK_CUTOFF,
-    PINECONE_API_KEY, PINECONE_INDEX_NAME, PINECONE_NAMESPACE,
+    COHERE_API_KEY, COSINE_CUTOFF, EMBED_MODEL, LLM_MODEL, RERANK_MODEL, RERANK_TOP_N,
+    PINECONE_API_KEY, PINECONE_INDEX_NAME, PINECONE_NAMESPACE, SIMILARITY_TOP_K,
 )
 
 QA_PROMPT = PromptTemplate(
-       "You answer questions about a software project, based ONLY on documentation files "
+    "You answer questions about a software project, based ONLY on documentation files "
     "that AI coding tools (Claude Code, Kiro) keep for that project, plus shared project docs (tool = shared).\n"
     "Each excerpt below starts with metadata: tool, rel_path, doc_type, doc_title, header_path.\n"
     "---------------------\n"
     "{context_str}\n"
     "---------------------\n"
     "Rules:\n"
-    "- Always answer in the language of the question (Hebrew question -> Hebrew answer).\n" 
+    "- Always answer in the language of the question (Hebrew question -> Hebrew answer).\n"
     "- Use only the excerpts. If they don't contain the answer, say so clearly.\n"
     "- If tools/files contradict each other, point out the contradiction.\n"
     "- Mention which tool and file each fact came from.\n"
@@ -33,7 +41,16 @@ QA_PROMPT = PromptTemplate(
 )
 
 
-def build_query_engine() -> RetrieverQueryEngine:
+@dataclass
+class QueryComponents:
+    """Everything the query side needs, created once and shared by all requests."""
+    retriever: VectorIndexRetriever
+    reranker: CohereRerank
+    llm: Cohere
+    synthesizer: BaseSynthesizer
+
+
+def build_components() -> QueryComponents:
     pc = Pinecone(api_key=PINECONE_API_KEY)
     vector_store = PineconeVectorStore(
         pinecone_index=pc.Index(PINECONE_INDEX_NAME), namespace=PINECONE_NAMESPACE
@@ -41,32 +58,30 @@ def build_query_engine() -> RetrieverQueryEngine:
     embed_model = CohereEmbedding(api_key=COHERE_API_KEY, model_name=EMBED_MODEL)
     index = VectorStoreIndex.from_vector_store(vector_store, embed_model=embed_model)
 
-    # 1. Retrieve
-    retriever = VectorIndexRetriever(index=index, similarity_top_k=15)
-
-    # 2. Postprocessing
-    postprocessors = [
-        # א. סינון גס לפי דמיון וקטורי (cosine)
-        SimilarityPostprocessor(similarity_cutoff=0.2),
-        # ב. דירוג מחדש מדויק - השאלה וה-chunk נקראים יחד
-        CohereRerank(api_key=COHERE_API_KEY, model=RERANK_MODEL, top_n=8),
-    ]
-    # 3. Synthesizing
     llm = Cohere(api_key=COHERE_API_KEY, model=LLM_MODEL, temperature=0.1)
-    synthesizer = get_response_synthesizer(
-        llm=llm, response_mode="compact", text_qa_template=QA_PROMPT
+    return QueryComponents(
+        retriever=VectorIndexRetriever(index=index, similarity_top_k=SIMILARITY_TOP_K),
+        reranker=CohereRerank(api_key=COHERE_API_KEY, model=RERANK_MODEL, top_n=RERANK_TOP_N),
+        llm=llm,
+        synthesizer=get_response_synthesizer(
+            llm=llm, response_mode="compact", text_qa_template=QA_PROMPT
+        ),
     )
 
+
+def build_query_engine() -> RetrieverQueryEngine:
+    """Stage A: the same blocks as one linear pipeline (kept for comparison)."""
+    c = build_components()
     return RetrieverQueryEngine(
-        retriever=retriever,
-        response_synthesizer=synthesizer,
-        node_postprocessors=postprocessors,
+        retriever=c.retriever,
+        response_synthesizer=c.synthesizer,
+        node_postprocessors=[SimilarityPostprocessor(similarity_cutoff=COSINE_CUTOFF), c.reranker],
     )
 
 
-def format_sources(response) -> str:
+def format_sources(nodes: list[NodeWithScore]) -> str:
     lines = []
-    for n in response.source_nodes:
+    for n in nodes:
         m = n.node.metadata
         header = m.get("header_path", "").strip("/")
         title = m.get("doc_title", "")
@@ -84,4 +99,4 @@ if __name__ == "__main__":
         if not q:
             break
         r = engine.query(q)
-        print(r.response, "\n\nמקורות:\n" + format_sources(r))
+        print(r.response, "\n\nמקורות:\n" + format_sources(r.source_nodes))
