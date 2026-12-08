@@ -1,0 +1,2181 @@
+{
+  "schema_version": "1.0",
+  "generated_at": "2026-12-08T17:59:29+00:00",
+  "sources": [
+    {
+      "tool": "claude_code",
+      "files": [
+        {
+          "path": ".claude/commands/release.md",
+          "last_modified": "2026-12-06T22:10:44.310695+00:00",
+          "hash": "sha256:2f23ad95e6e4ab226b65cfba414ba51c7258eb48e97db59417ce684956f752ec"
+        },
+        {
+          "path": ".claude/plans/game-history.md",
+          "last_modified": "2026-12-06T22:34:07.605052+00:00",
+          "hash": "sha256:ce247a93e34e3686cde0ebe80cb70442c43ff8cb04ddc0b9e707a92f658f50d5"
+        },
+        {
+          "path": "CLAUDE.md",
+          "last_modified": "2026-12-06T22:33:43.025567+00:00",
+          "hash": "sha256:e4b4c16c31b78f0e983e36187f114f3d0bad3ba50fcbdfe10588704fbf688769"
+        }
+      ]
+    },
+    {
+      "tool": "kiro",
+      "files": [
+        {
+          "path": ".kiro/specs/difficulty-levels/design.md",
+          "last_modified": "2026-12-06T22:30:36.830411+00:00",
+          "hash": "sha256:af3377e5a2d09d8768d16a1e630bd3e4f0ab31170633d6037b5981ccbfeb9b53"
+        },
+        {
+          "path": ".kiro/specs/difficulty-levels/requirements.md",
+          "last_modified": "2026-12-06T22:29:44.747047+00:00",
+          "hash": "sha256:2ef34db7eb497a687aa11041f7df5b5cd0d8a82d493b70d7af1e84f3b19a6bda"
+        },
+        {
+          "path": ".kiro/specs/difficulty-levels/tasks.md",
+          "last_modified": "2026-12-06T22:31:47.764822+00:00",
+          "hash": "sha256:2cc74f0c3b45a07bf23699982f4af52325803503ffd457bbc7b9141a4e307619"
+        },
+        {
+          "path": ".kiro/steering/product.md",
+          "last_modified": "2026-12-06T22:15:37.438921+00:00",
+          "hash": "sha256:a7450f0ecafefd365c29a5de28c66705c6b128086a39c10a58f312adfd440137"
+        },
+        {
+          "path": ".kiro/steering/structure.md",
+          "last_modified": "2026-12-06T22:15:53.964584+00:00",
+          "hash": "sha256:e81ecb54a0c2030d4a0a2ac43f50538cce2f92eb8e4735626b8d52bb6f224fc5"
+        },
+        {
+          "path": ".kiro/steering/tech.md",
+          "last_modified": "2026-12-06T22:15:52.927302+00:00",
+          "hash": "sha256:992811815a37c56ec651f9afc4ce831aff77cbdead7a667f43c1aca9ad16d14b"
+        },
+        {
+          "path": ".kiro/steering/ui-guidelines.md",
+          "last_modified": "2026-12-06T22:16:09.506616+00:00",
+          "hash": "sha256:cdfbbeffb367140cadbbdef4374bc367c9c36b52a9158d0036ac25909f36331c"
+        }
+      ]
+    },
+    {
+      "tool": "shared",
+      "files": [
+        {
+          "path": "README.md",
+          "last_modified": "2026-12-06T22:05:50.679625+00:00",
+          "hash": "sha256:0d180bc80ceed8a32d884742249aecb24e92d0e2d7404e43d98a85a74f6f1182"
+        }
+      ]
+    }
+  ],
+  "items": {
+    "decisions": [
+      {
+        "title": "New storage key for game history",
+        "summary": "Use a new key `gameHistory` instead of reusing or changing existing keys.",
+        "reason": "Renaming or reshaping existing keys silently deletes players' saved data.",
+        "status": "active",
+        "decided_on": "2026-12-07",
+        "tags": [
+          "storage",
+          "history"
+        ],
+        "source": {
+          "tool": "claude_code",
+          "file": ".claude/plans/game-history.md",
+          "anchor": "Decisions"
+        },
+        "observed_at": "2026-12-07",
+        "id": "dec-001"
+      },
+      {
+        "title": "Plain JSON array for history",
+        "summary": "Store history as a plain JSON array, validated on load.",
+        "reason": "Consistent with the existing leaderboard key; validation makes corrupted data harmless.",
+        "status": "active",
+        "decided_on": "2026-12-07",
+        "tags": [
+          "storage",
+          "history"
+        ],
+        "source": {
+          "tool": "claude_code",
+          "file": ".claude/plans/game-history.md",
+          "anchor": "Decisions"
+        },
+        "observed_at": "2026-12-07",
+        "id": "dec-002"
+      },
+      {
+        "title": "ISO string for date",
+        "summary": "Store `date` as an ISO 8601 string (UTC).",
+        "reason": "Readable in DevTools, unambiguous, and easily parsed for display.",
+        "status": "active",
+        "decided_on": "2026-12-07",
+        "tags": [
+          "storage",
+          "history"
+        ],
+        "source": {
+          "tool": "claude_code",
+          "file": ".claude/plans/game-history.md",
+          "anchor": "Decisions"
+        },
+        "observed_at": "2026-12-07",
+        "id": "dec-003"
+      },
+      {
+        "title": "Record only completed games",
+        "summary": "Only record games that are completed.",
+        "reason": "Matches the requirement to save 'completed games'.",
+        "status": "active",
+        "decided_on": "2026-12-07",
+        "tags": [
+          "game-logic",
+          "history"
+        ],
+        "source": {
+          "tool": "claude_code",
+          "file": ".claude/plans/game-history.md",
+          "anchor": "Decisions"
+        },
+        "observed_at": "2026-12-07",
+        "id": "dec-004"
+      },
+      {
+        "title": "Dedicated effect for recording games",
+        "summary": "Use a separate effect on `[isGameComplete]` to record games.",
+        "reason": "Prevents double-recording due to best-score effect re-runs.",
+        "status": "active",
+        "decided_on": "2026-12-07",
+        "tags": [
+          "state",
+          "history"
+        ],
+        "source": {
+          "tool": "claude_code",
+          "file": ".claude/plans/game-history.md",
+          "anchor": "Decisions"
+        },
+        "observed_at": "2026-12-07",
+        "id": "dec-005"
+      },
+      {
+        "title": "Record real difficulty state",
+        "summary": "Record the actual `difficulty` state instead of a constant.",
+        "reason": "Difficulty levels were added mid-implementation, and recording the real level is what was asked.",
+        "status": "active",
+        "decided_on": "2026-12-07",
+        "tags": [
+          "difficulty",
+          "history"
+        ],
+        "source": {
+          "tool": "claude_code",
+          "file": ".claude/plans/game-history.md",
+          "anchor": "Decisions"
+        },
+        "observed_at": "2026-12-07",
+        "id": "dec-006"
+      },
+      {
+        "title": "Translate difficulty with whitelist",
+        "summary": "Translate difficulty in the dialog using existing keys, with a whitelist.",
+        "reason": "Reuses existing strings and prevents unrelated UI strings from being shown for hand-edited values.",
+        "status": "active",
+        "decided_on": "2026-12-07",
+        "tags": [
+          "i18n",
+          "ui"
+        ],
+        "source": {
+          "tool": "claude_code",
+          "file": ".claude/plans/game-history.md",
+          "anchor": "Decisions"
+        },
+        "observed_at": "2026-12-07",
+        "id": "dec-007"
+      },
+      {
+        "title": "Model dialog on Settings",
+        "summary": "Model the history dialog on the `Settings` component.",
+        "reason": "`Settings` follows project rules (no own `dir`, CSS variables, Escape, focus).",
+        "status": "active",
+        "decided_on": "2026-12-07",
+        "tags": [
+          "ui",
+          "design"
+        ],
+        "source": {
+          "tool": "claude_code",
+          "file": ".claude/plans/game-history.md",
+          "anchor": "Decisions"
+        },
+        "observed_at": "2026-12-07",
+        "id": "dec-008"
+      },
+      {
+        "title": "Use React 18 + Vite",
+        "summary": "The project uses React 18 with Vite as the build tool.",
+        "reason": "No reason provided",
+        "status": "active",
+        "decided_on": null,
+        "tags": [
+          "architecture"
+        ],
+        "source": {
+          "tool": "claude_code",
+          "file": "CLAUDE.md",
+          "anchor": "Architecture"
+        },
+        "observed_at": "2026-12-07",
+        "id": "dec-009"
+      },
+      {
+        "title": "JavaScript/JSX only",
+        "summary": "The project uses JavaScript and JSX, without TypeScript.",
+        "reason": "No reason provided",
+        "status": "active",
+        "decided_on": null,
+        "tags": [
+          "architecture"
+        ],
+        "source": {
+          "tool": "claude_code",
+          "file": "CLAUDE.md",
+          "anchor": "Architecture"
+        },
+        "observed_at": "2026-12-07",
+        "id": "dec-010"
+      },
+      {
+        "title": "No router or state library",
+        "summary": "The project does not use a router or state management library.",
+        "reason": "No reason provided",
+        "status": "active",
+        "decided_on": null,
+        "tags": [
+          "architecture"
+        ],
+        "source": {
+          "tool": "claude_code",
+          "file": "CLAUDE.md",
+          "anchor": "Architecture"
+        },
+        "observed_at": "2026-12-07",
+        "id": "dec-011"
+      },
+      {
+        "title": "In-house i18n layer",
+        "summary": "A custom i18n solution is used instead of a library like react-i18next.",
+        "reason": "With two languages and about 20 strings, a dependency is not worth it.",
+        "status": "active",
+        "decided_on": null,
+        "tags": [
+          "i18n"
+        ],
+        "source": {
+          "tool": "claude_code",
+          "file": "CLAUDE.md",
+          "anchor": "Languages (i18n)"
+        },
+        "observed_at": "2026-12-07",
+        "id": "dec-012"
+      },
+      {
+        "title": "Support English and Hebrew",
+        "summary": "The UI supports English (`en`) and Hebrew (`he`).",
+        "reason": "No reason provided",
+        "status": "active",
+        "decided_on": null,
+        "tags": [
+          "i18n",
+          "rtl"
+        ],
+        "source": {
+          "tool": "claude_code",
+          "file": "CLAUDE.md",
+          "anchor": "Languages (i18n)"
+        },
+        "observed_at": "2026-12-07",
+        "id": "dec-013"
+      },
+      {
+        "title": "Primary and secondary colors",
+        "summary": "Primary color is a purple gradient, secondary is a pink gradient.",
+        "reason": "No reason provided",
+        "status": "active",
+        "decided_on": null,
+        "tags": [
+          "design"
+        ],
+        "source": {
+          "tool": "claude_code",
+          "file": "CLAUDE.md",
+          "anchor": "Design Rules"
+        },
+        "observed_at": "2026-12-07",
+        "id": "dec-014"
+      },
+      {
+        "title": "System font stack",
+        "summary": "The project uses the system font stack with Arial as fallback.",
+        "reason": "All chosen fonts include Hebrew glyphs.",
+        "status": "active",
+        "decided_on": null,
+        "tags": [
+          "design",
+          "rtl"
+        ],
+        "source": {
+          "tool": "claude_code",
+          "file": "CLAUDE.md",
+          "anchor": "Design Rules"
+        },
+        "observed_at": "2026-12-07",
+        "id": "dec-015"
+      },
+      {
+        "title": "Grid Sizes",
+        "summary": "Set grid sizes to 4x3 for Easy, 4x4 for Medium, and 6x6 for Hard.",
+        "reason": "4x3 provides a meaningful challenge, 4x4 matches existing implementation, and 6x6 is significantly harder without being overwhelming.",
+        "status": "active",
+        "decided_on": null,
+        "tags": [
+          "difficulty",
+          "game-logic"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/specs/difficulty-levels/design.md",
+          "anchor": "Decisions"
+        },
+        "observed_at": "2026-12-07",
+        "id": "dec-016"
+      },
+      {
+        "title": "Best Score Storage",
+        "summary": "Store separate best scores for each difficulty in a nested object.",
+        "reason": "Clear separation of scores per difficulty, easy migration, and future-proof for additional difficulties.",
+        "status": "active",
+        "decided_on": null,
+        "tags": [
+          "storage",
+          "difficulty"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/specs/difficulty-levels/design.md",
+          "anchor": "Decisions"
+        },
+        "observed_at": "2026-12-07",
+        "id": "dec-017"
+      },
+      {
+        "title": "Default Difficulty",
+        "summary": "Set Medium as the default difficulty for new players.",
+        "reason": "Medium matches the current game (4x4) and provides a balanced first experience.",
+        "status": "active",
+        "decided_on": null,
+        "tags": [
+          "difficulty",
+          "ui"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/specs/difficulty-levels/design.md",
+          "anchor": "Decisions"
+        },
+        "observed_at": "2026-12-07",
+        "id": "dec-018"
+      },
+      {
+        "title": "Difficulty Selector Placement",
+        "summary": "Place the DifficultySelector in the GameControls component.",
+        "reason": "Difficulty is a game control, and this keeps related controls together.",
+        "status": "active",
+        "decided_on": null,
+        "tags": [
+          "ui",
+          "design"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/specs/difficulty-levels/design.md",
+          "anchor": "Decisions"
+        },
+        "observed_at": "2026-12-07",
+        "id": "dec-019"
+      },
+      {
+        "title": "Emoji Set Expansion",
+        "summary": "Add 10 more music/sports emojis to the existing 8 game/entertainment emojis.",
+        "reason": "Maintains a playful, entertainment theme and provides visually distinct emojis.",
+        "status": "active",
+        "decided_on": null,
+        "tags": [
+          "ui",
+          "design"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/specs/difficulty-levels/design.md",
+          "anchor": "Decisions"
+        },
+        "observed_at": "2026-12-07",
+        "id": "dec-020"
+      },
+      {
+        "title": "Allow Difficulty Change During Game",
+        "summary": "Allow difficulty changes at any time, triggering a new game.",
+        "reason": "Changing difficulty always starts a new game, and this provides better UX.",
+        "status": "active",
+        "decided_on": null,
+        "tags": [
+          "game-logic",
+          "ui"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/specs/difficulty-levels/design.md",
+          "anchor": "Decisions"
+        },
+        "observed_at": "2026-12-07",
+        "id": "dec-021"
+      },
+      {
+        "title": "Three Difficulty Levels",
+        "summary": "Implement Easy, Medium, and Hard difficulty levels with distinct grid sizes.",
+        "reason": "Provide players with varying challenge levels and track scores separately.",
+        "status": "active",
+        "decided_on": null,
+        "tags": [
+          "difficulty",
+          "game-logic"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/specs/difficulty-levels/requirements.md",
+          "anchor": "Overview"
+        },
+        "observed_at": "2026-12-07",
+        "id": "dec-022"
+      },
+      {
+        "title": "Grid Sizes",
+        "summary": "Set grid sizes to 4×3 for Easy, 4×4 for Medium, and 6×6 for Hard.",
+        "reason": "Increase challenge progressively with more cards and pairs.",
+        "status": "active",
+        "decided_on": null,
+        "tags": [
+          "difficulty",
+          "ui"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/specs/difficulty-levels/requirements.md",
+          "anchor": "User Stories"
+        },
+        "observed_at": "2026-12-07",
+        "id": "dec-023"
+      },
+      {
+        "title": "Data Migration",
+        "summary": "Migrate existing `bestScore` in localStorage to Medium difficulty.",
+        "reason": "Preserve existing players' scores after the update.",
+        "status": "active",
+        "decided_on": null,
+        "tags": [
+          "storage",
+          "difficulty"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/specs/difficulty-levels/requirements.md",
+          "anchor": "Functional Requirements"
+        },
+        "observed_at": "2026-12-07",
+        "id": "dec-024"
+      },
+      {
+        "title": "Emoji Set Expansion",
+        "summary": "Expand the emoji set to at least 18 unique emojis.",
+        "reason": "Support 18 pairs required for Hard mode.",
+        "status": "active",
+        "decided_on": null,
+        "tags": [
+          "design",
+          "difficulty"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/specs/difficulty-levels/requirements.md",
+          "anchor": "Functional Requirements"
+        },
+        "observed_at": "2026-12-07",
+        "id": "dec-025"
+      },
+      {
+        "title": "Use 8 Card Pairs",
+        "summary": "The game will include 8 pairs of emoji cards for matching.",
+        "reason": null,
+        "status": "active",
+        "decided_on": null,
+        "tags": [
+          "game-logic",
+          "design"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/steering/product.md",
+          "anchor": "פיצ'רים"
+        },
+        "observed_at": "2026-12-07",
+        "id": "dec-026"
+      },
+      {
+        "title": "Store Best Score in localStorage",
+        "summary": "The best score will be saved in the browser's localStorage.",
+        "reason": null,
+        "status": "active",
+        "decided_on": null,
+        "tags": [
+          "storage"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/steering/product.md",
+          "anchor": "פיצ'רים"
+        },
+        "observed_at": "2026-12-07",
+        "id": "dec-027"
+      },
+      {
+        "title": "Support Three Languages",
+        "summary": "The game will support Hebrew (default), English, and Arabic.",
+        "reason": null,
+        "status": "active",
+        "decided_on": null,
+        "tags": [
+          "i18n",
+          "rtl"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/steering/product.md",
+          "anchor": "פיצ'רים"
+        },
+        "observed_at": "2026-12-07",
+        "id": "dec-028"
+      },
+      {
+        "title": "Include RTL Support",
+        "summary": "Full RTL support will be included for Hebrew and Arabic languages.",
+        "reason": null,
+        "status": "active",
+        "decided_on": null,
+        "tags": [
+          "rtl",
+          "i18n"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/steering/product.md",
+          "anchor": "פיצ'רים"
+        },
+        "observed_at": "2026-12-07",
+        "id": "dec-029"
+      },
+      {
+        "title": "React Component Naming",
+        "summary": "Use PascalCase for React component file names.",
+        "reason": "Follows standard React component naming conventions.",
+        "status": "active",
+        "decided_on": null,
+        "tags": [
+          "ui",
+          "design"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/steering/structure.md",
+          "anchor": "קונבנציות"
+        },
+        "observed_at": "2026-12-07",
+        "id": "dec-030"
+      },
+      {
+        "title": "Utility File Naming",
+        "summary": "Use camelCase for utility file names.",
+        "reason": "Common JavaScript convention for non-component files.",
+        "status": "active",
+        "decided_on": null,
+        "tags": [],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/steering/structure.md",
+          "anchor": "קונבנציות"
+        },
+        "observed_at": "2026-12-07",
+        "id": "dec-031"
+      },
+      {
+        "title": "CSS File Naming",
+        "summary": "CSS files must match their corresponding component names.",
+        "reason": "Maintains clear association between components and styles.",
+        "status": "active",
+        "decided_on": null,
+        "tags": [
+          "ui",
+          "design"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/steering/structure.md",
+          "anchor": "קונבנציות"
+        },
+        "observed_at": "2026-12-07",
+        "id": "dec-032"
+      },
+      {
+        "title": "State Management",
+        "summary": "Use local state in App.jsx for game state.",
+        "reason": "Centralized state management for core game logic.",
+        "status": "active",
+        "decided_on": null,
+        "tags": [
+          "state",
+          "game-logic"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/steering/structure.md",
+          "anchor": "ניהול מצב"
+        },
+        "observed_at": "2026-12-07",
+        "id": "dec-033"
+      },
+      {
+        "title": "Language Management",
+        "summary": "Use Context API for language management.",
+        "reason": "Provides global access to language settings.",
+        "status": "active",
+        "decided_on": null,
+        "tags": [
+          "i18n"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/steering/structure.md",
+          "anchor": "ניהול מצב"
+        },
+        "observed_at": "2026-12-07",
+        "id": "dec-034"
+      },
+      {
+        "title": "Persistent Storage",
+        "summary": "Use localStorage for best score and preferred language.",
+        "reason": "Simple client-side storage for user preferences.",
+        "status": "active",
+        "decided_on": null,
+        "tags": [
+          "storage"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/steering/structure.md",
+          "anchor": "ניהול מצב"
+        },
+        "observed_at": "2026-12-07",
+        "id": "dec-035"
+      },
+      {
+        "title": "CSS Grid for Card Layout",
+        "summary": "Use CSS Grid for the card layout on the game board.",
+        "reason": "Provides a flexible and responsive grid system.",
+        "status": "active",
+        "decided_on": null,
+        "tags": [
+          "ui",
+          "design"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/steering/structure.md",
+          "anchor": "עיצוב"
+        },
+        "observed_at": "2026-12-07",
+        "id": "dec-036"
+      },
+      {
+        "title": "Flexbox for Layouts",
+        "summary": "Use Flexbox for general layout arrangements.",
+        "reason": "Offers better control over alignment and spacing.",
+        "status": "active",
+        "decided_on": null,
+        "tags": [
+          "ui",
+          "design"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/steering/structure.md",
+          "anchor": "עיצוב"
+        },
+        "observed_at": "2026-12-07",
+        "id": "dec-037"
+      },
+      {
+        "title": "CSS Variables",
+        "summary": "Use CSS variables for colors and spacing.",
+        "reason": "Enables consistent and easily modifiable styling.",
+        "status": "active",
+        "decided_on": null,
+        "tags": [
+          "ui",
+          "design"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/steering/structure.md",
+          "anchor": "עיצוב"
+        },
+        "observed_at": "2026-12-07",
+        "id": "dec-038"
+      },
+      {
+        "title": "RTL Support",
+        "summary": "Use `dir` attribute and `:dir()` pseudo-class for RTL support.",
+        "reason": "Ensures proper right-to-left text direction.",
+        "status": "active",
+        "decided_on": null,
+        "tags": [
+          "rtl",
+          "i18n"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/steering/structure.md",
+          "anchor": "עיצוב"
+        },
+        "observed_at": "2026-12-07",
+        "id": "dec-039"
+      },
+      {
+        "title": "Use React 18.2",
+        "summary": "Chose React 18.2 with Hooks for modern development.",
+        "reason": null,
+        "status": "active",
+        "decided_on": null,
+        "tags": [
+          "ui",
+          "architecture"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/steering/tech.md",
+          "anchor": "סטאק טכנולוגי"
+        },
+        "observed_at": "2026-12-07",
+        "id": "dec-040"
+      },
+      {
+        "title": "Use Vite 5.0",
+        "summary": "Chose Vite 5.0 for fast development server and build tool.",
+        "reason": null,
+        "status": "active",
+        "decided_on": null,
+        "tags": [
+          "build",
+          "performance"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/steering/tech.md",
+          "anchor": "סטאק טכנולוגי"
+        },
+        "observed_at": "2026-12-07",
+        "id": "dec-041"
+      },
+      {
+        "title": "Use LocalStorage API",
+        "summary": "Chose LocalStorage API for storing best results and user preferences.",
+        "reason": null,
+        "status": "active",
+        "decided_on": null,
+        "tags": [
+          "storage"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/steering/tech.md",
+          "anchor": "סטאק טכנולוגי"
+        },
+        "observed_at": "2026-12-07",
+        "id": "dec-042"
+      },
+      {
+        "title": "Use react-dom",
+        "summary": "Chose react-dom for React rendering.",
+        "reason": null,
+        "status": "active",
+        "decided_on": null,
+        "tags": [
+          "ui"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/steering/tech.md",
+          "anchor": "ספריות נוספות"
+        },
+        "observed_at": "2026-12-07",
+        "id": "dec-043"
+      },
+      {
+        "title": "Use @vitejs/plugin-react",
+        "summary": "Chose @vitejs/plugin-react as the React plugin for Vite.",
+        "reason": null,
+        "status": "active",
+        "decided_on": null,
+        "tags": [
+          "build"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/steering/tech.md",
+          "anchor": "ספריות נוספות"
+        },
+        "observed_at": "2026-12-07",
+        "id": "dec-044"
+      },
+      {
+        "title": "Use localStorage instead of server",
+        "summary": "Chose localStorage for data storage instead of a server.",
+        "reason": "Game is static, no need for server synchronization.",
+        "status": "active",
+        "decided_on": "2026-12-07",
+        "tags": [
+          "storage",
+          "architecture"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/steering/ui-guidelines.md",
+          "anchor": "Technical Constraints"
+        },
+        "observed_at": "2026-12-07",
+        "id": "dec-045"
+      },
+      {
+        "title": "Primary color purple",
+        "summary": "Selected purple (#7C3AED) as the primary color.",
+        "reason": "Modern and visually pleasing.",
+        "status": "active",
+        "decided_on": "2026-12-07",
+        "tags": [
+          "design",
+          "ui"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/steering/ui-guidelines.md",
+          "anchor": "Decisions Log"
+        },
+        "observed_at": "2026-12-07",
+        "id": "dec-046"
+      },
+      {
+        "title": "Secondary color yellow",
+        "summary": "Chose yellow (#FACC15) as the secondary color for contrast.",
+        "reason": "Provides good contrast with the primary color.",
+        "status": "active",
+        "decided_on": "2026-12-07",
+        "tags": [
+          "design",
+          "ui"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/steering/ui-guidelines.md",
+          "anchor": "Decisions Log"
+        },
+        "observed_at": "2026-12-07",
+        "id": "dec-047"
+      },
+      {
+        "title": "Use Vite instead of Create React App",
+        "summary": "Chose Vite as the build system over Create React App.",
+        "reason": "Faster and simpler configuration.",
+        "status": "active",
+        "decided_on": "2026-12-07",
+        "tags": [
+          "build"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/steering/ui-guidelines.md",
+          "anchor": "Decisions Log"
+        },
+        "observed_at": "2026-12-07",
+        "id": "dec-048"
+      },
+      {
+        "title": "Fisher-Yates shuffle algorithm",
+        "summary": "Selected Fisher-Yates shuffle algorithm over sort(Math.random).",
+        "reason": "Unbiased and statistically fair.",
+        "status": "active",
+        "decided_on": "2026-12-07",
+        "tags": [
+          "game-logic"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/steering/ui-guidelines.md",
+          "anchor": "Decisions Log"
+        },
+        "observed_at": "2026-12-07",
+        "id": "dec-049"
+      },
+      {
+        "title": "Use React and Vite",
+        "summary": "The project decided to use React 18.2 and Vite 5.0 for development.",
+        "reason": "React provides a modern and efficient way to build user interfaces, while Vite offers a fast and lightweight development server and build tool.",
+        "status": "active",
+        "decided_on": null,
+        "tags": [
+          "architecture",
+          "performance",
+          "build"
+        ],
+        "source": {
+          "tool": "shared",
+          "file": "README.md",
+          "anchor": "🛠️ Technology Stack"
+        },
+        "observed_at": "2026-12-07",
+        "id": "dec-050"
+      },
+      {
+        "title": "LocalStorage for Best Scores",
+        "summary": "Best scores are saved using the LocalStorage API.",
+        "reason": "LocalStorage provides a simple and persistent way to store user data without requiring a backend.",
+        "status": "active",
+        "decided_on": null,
+        "tags": [
+          "storage"
+        ],
+        "source": {
+          "tool": "shared",
+          "file": "README.md",
+          "anchor": "🛠️ Technology Stack"
+        },
+        "observed_at": "2026-12-07",
+        "id": "dec-051"
+      },
+      {
+        "title": "Emoji Symbols for Cards",
+        "summary": "The game uses emojis as card symbols.",
+        "reason": "Emojis are visually appealing and universally recognizable, enhancing the user experience.",
+        "status": "active",
+        "decided_on": null,
+        "tags": [
+          "ui",
+          "design"
+        ],
+        "source": {
+          "tool": "shared",
+          "file": "README.md",
+          "anchor": "🎨 Customization"
+        },
+        "observed_at": "2026-12-07",
+        "id": "dec-052"
+      },
+      {
+        "title": "4x4 Grid Layout",
+        "summary": "The default grid layout is set to 4 columns.",
+        "reason": "A 4x4 grid provides a balanced challenge for players while keeping the game manageable on various screen sizes.",
+        "status": "active",
+        "decided_on": null,
+        "tags": [
+          "ui",
+          "design"
+        ],
+        "source": {
+          "tool": "shared",
+          "file": "README.md",
+          "anchor": "🎨 Customization"
+        },
+        "observed_at": "2026-12-07",
+        "id": "dec-053"
+      }
+    ],
+    "rules": [
+      {
+        "rule": "Every language in `src/i18n/translations.js` must have the same keys as `en`.",
+        "scope": "i18n",
+        "notes": null,
+        "tags": [
+          "i18n"
+        ],
+        "source": {
+          "tool": "claude_code",
+          "file": ".claude/commands/release.md",
+          "anchor": "1. Check the code before building"
+        },
+        "observed_at": "2026-12-07",
+        "id": "rule-001"
+      },
+      {
+        "rule": "No component can have a hard-coded UI string; all text must go through `t()`.",
+        "scope": "ui",
+        "notes": null,
+        "tags": [
+          "ui",
+          "i18n"
+        ],
+        "source": {
+          "tool": "claude_code",
+          "file": ".claude/commands/release.md",
+          "anchor": "1. Check the code before building"
+        },
+        "observed_at": "2026-12-07",
+        "id": "rule-002"
+      },
+      {
+        "rule": "The build must finish with no errors.",
+        "scope": "build",
+        "notes": null,
+        "tags": [
+          "build"
+        ],
+        "source": {
+          "tool": "claude_code",
+          "file": ".claude/commands/release.md",
+          "anchor": "2. Clean install and build"
+        },
+        "observed_at": "2026-12-07",
+        "id": "rule-003"
+      },
+      {
+        "rule": "If the game will be served from a sub-path, `base` in `vite.config.js` must match that path before building.",
+        "scope": "build",
+        "notes": null,
+        "tags": [
+          "build"
+        ],
+        "source": {
+          "tool": "claude_code",
+          "file": ".claude/commands/release.md",
+          "anchor": "2. Clean install and build"
+        },
+        "observed_at": "2026-12-07",
+        "id": "rule-004"
+      },
+      {
+        "rule": "Only the contents of `dist/` must be uploaded; no `src/`, `node_modules/`, or `.env` files.",
+        "scope": "release",
+        "notes": null,
+        "tags": [
+          "release"
+        ],
+        "source": {
+          "tool": "claude_code",
+          "file": ".claude/commands/release.md",
+          "anchor": "4. Upload"
+        },
+        "observed_at": "2026-12-07",
+        "id": "rule-005"
+      },
+      {
+        "rule": "Card objects must only contain `id` and `symbol`.",
+        "scope": "code",
+        "notes": null,
+        "tags": [
+          "state",
+          "game-logic"
+        ],
+        "source": {
+          "tool": "claude_code",
+          "file": "CLAUDE.md",
+          "anchor": "Architecture"
+        },
+        "observed_at": "2026-12-07",
+        "id": "rule-006"
+      },
+      {
+        "rule": "Whether a card is face-up is derived from `flippedCards` and `matchedCards`.",
+        "scope": "code",
+        "notes": null,
+        "tags": [
+          "state",
+          "game-logic"
+        ],
+        "source": {
+          "tool": "claude_code",
+          "file": "CLAUDE.md",
+          "anchor": "Architecture"
+        },
+        "observed_at": "2026-12-07",
+        "id": "rule-007"
+      },
+      {
+        "rule": "The game is won when `matchedCards.length === cards.length`.",
+        "scope": "code",
+        "notes": null,
+        "tags": [
+          "game-logic"
+        ],
+        "source": {
+          "tool": "claude_code",
+          "file": "CLAUDE.md",
+          "anchor": "Architecture"
+        },
+        "observed_at": "2026-12-07",
+        "id": "rule-008"
+      },
+      {
+        "rule": "All user-visible text must go through the `t()` function.",
+        "scope": "code",
+        "notes": null,
+        "tags": [
+          "i18n"
+        ],
+        "source": {
+          "tool": "claude_code",
+          "file": "CLAUDE.md",
+          "anchor": "Languages (i18n)"
+        },
+        "observed_at": "2026-12-07",
+        "id": "rule-009"
+      },
+      {
+        "rule": "Components must not set direction on their own.",
+        "scope": "code",
+        "notes": null,
+        "tags": [
+          "rtl"
+        ],
+        "source": {
+          "tool": "claude_code",
+          "file": "CLAUDE.md",
+          "anchor": "Design Rules"
+        },
+        "observed_at": "2026-12-07",
+        "id": "rule-010"
+      },
+      {
+        "rule": "Use CSS logical properties instead of `left`/`right`.",
+        "scope": "code",
+        "notes": null,
+        "tags": [
+          "rtl"
+        ],
+        "source": {
+          "tool": "claude_code",
+          "file": "CLAUDE.md",
+          "anchor": "Design Rules"
+        },
+        "observed_at": "2026-12-07",
+        "id": "rule-011"
+      },
+      {
+        "rule": "No `letter-spacing` and no `text-transform: uppercase` on Hebrew text.",
+        "scope": "code",
+        "notes": null,
+        "tags": [
+          "rtl"
+        ],
+        "source": {
+          "tool": "claude_code",
+          "file": "CLAUDE.md",
+          "anchor": "Design Rules"
+        },
+        "observed_at": "2026-12-07",
+        "id": "rule-012"
+      },
+      {
+        "rule": "Interactive elements must stay usable from the keyboard and show a visible `:focus-visible` outline.",
+        "scope": "ui",
+        "notes": null,
+        "tags": [
+          "accessibility"
+        ],
+        "source": {
+          "tool": "claude_code",
+          "file": "CLAUDE.md",
+          "anchor": "Design Rules"
+        },
+        "observed_at": "2026-12-07",
+        "id": "rule-013"
+      },
+      {
+        "rule": "Must provide a UI control to select difficulty level.",
+        "scope": "ui",
+        "notes": null,
+        "tags": [
+          "ui",
+          "difficulty"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/specs/difficulty-levels/requirements.md",
+          "anchor": "Functional Requirements"
+        },
+        "observed_at": "2026-12-07",
+        "id": "rule-014"
+      },
+      {
+        "rule": "Best score must be tracked separately per difficulty level.",
+        "scope": "game-logic",
+        "notes": null,
+        "tags": [
+          "game-logic",
+          "storage"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/specs/difficulty-levels/requirements.md",
+          "anchor": "Functional Requirements"
+        },
+        "observed_at": "2026-12-07",
+        "id": "rule-015"
+      },
+      {
+        "rule": "Grid layout must render smoothly on all difficulty levels.",
+        "scope": "performance",
+        "notes": null,
+        "tags": [
+          "performance",
+          "mobile"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/specs/difficulty-levels/requirements.md",
+          "anchor": "Non-Functional Requirements"
+        },
+        "observed_at": "2026-12-07",
+        "id": "rule-016"
+      },
+      {
+        "rule": "All difficulty level labels must be translatable (he/en/ar).",
+        "scope": "i18n",
+        "notes": null,
+        "tags": [
+          "i18n"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/specs/difficulty-levels/requirements.md",
+          "anchor": "Non-Functional Requirements"
+        },
+        "observed_at": "2026-12-07",
+        "id": "rule-017"
+      },
+      {
+        "rule": "Difficulty selection must be keyboard accessible.",
+        "scope": "accessibility",
+        "notes": null,
+        "tags": [
+          "accessibility"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/specs/difficulty-levels/requirements.md",
+          "anchor": "Non-Functional Requirements"
+        },
+        "observed_at": "2026-12-07",
+        "id": "rule-018"
+      },
+      {
+        "rule": "Each task must be tested individually before moving to the next one.",
+        "scope": "process",
+        "notes": null,
+        "tags": [
+          "testing"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/specs/difficulty-levels/tasks.md",
+          "anchor": "Completion Criteria"
+        },
+        "observed_at": "2026-12-07",
+        "id": "rule-019"
+      },
+      {
+        "rule": "Run `npm run dev` after each change to verify no build errors.",
+        "scope": "process",
+        "notes": null,
+        "tags": [
+          "build"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/specs/difficulty-levels/tasks.md",
+          "anchor": "Completion Criteria"
+        },
+        "observed_at": "2026-12-07",
+        "id": "rule-020"
+      },
+      {
+        "rule": "Keep commits small and focused (one task or related group of tasks).",
+        "scope": "process",
+        "notes": null,
+        "tags": [
+          "docs"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/specs/difficulty-levels/tasks.md",
+          "anchor": "Completion Criteria"
+        },
+        "observed_at": "2026-12-07",
+        "id": "rule-021"
+      },
+      {
+        "rule": "Update the task file by marking tasks `[x]` when completed.",
+        "scope": "docs",
+        "notes": null,
+        "tags": [
+          "docs"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/specs/difficulty-levels/tasks.md",
+          "anchor": "Completion Criteria"
+        },
+        "observed_at": "2026-12-07",
+        "id": "rule-022"
+      },
+      {
+        "rule": "The game must track moves and game duration.",
+        "scope": "game-logic",
+        "notes": null,
+        "tags": [
+          "game-logic"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/steering/product.md",
+          "anchor": "פיצ'רים"
+        },
+        "observed_at": "2026-12-07",
+        "id": "rule-023"
+      },
+      {
+        "rule": "The design must be responsive, working smoothly on desktop, tablet, and mobile (minimum 360px).",
+        "scope": "ui",
+        "notes": null,
+        "tags": [
+          "ui",
+          "mobile"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/steering/product.md",
+          "anchor": "פיצ'רים"
+        },
+        "observed_at": "2026-12-07",
+        "id": "rule-024"
+      },
+      {
+        "rule": "The game must provide smooth card flip animations with visual feedback.",
+        "scope": "ui",
+        "notes": null,
+        "tags": [
+          "ui",
+          "design"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/steering/product.md",
+          "anchor": "פיצ'רים"
+        },
+        "observed_at": "2026-12-07",
+        "id": "rule-025"
+      },
+      {
+        "rule": "The game must display a special victory screen upon completion.",
+        "scope": "ui",
+        "notes": null,
+        "tags": [
+          "ui",
+          "game-logic"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/steering/product.md",
+          "anchor": "פיצ'רים"
+        },
+        "observed_at": "2026-12-07",
+        "id": "rule-026"
+      },
+      {
+        "rule": "React components must be named in PascalCase.",
+        "scope": "code",
+        "notes": null,
+        "tags": [
+          "ui",
+          "design"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/steering/structure.md",
+          "anchor": "קונבנציות"
+        },
+        "observed_at": "2026-12-07",
+        "id": "rule-027"
+      },
+      {
+        "rule": "Utility files must be named in camelCase.",
+        "scope": "code",
+        "notes": null,
+        "tags": [],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/steering/structure.md",
+          "anchor": "קונבנציות"
+        },
+        "observed_at": "2026-12-07",
+        "id": "rule-028"
+      },
+      {
+        "rule": "CSS files must match their corresponding component names.",
+        "scope": "code",
+        "notes": null,
+        "tags": [
+          "ui",
+          "design"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/steering/structure.md",
+          "anchor": "קונבנציות"
+        },
+        "observed_at": "2026-12-07",
+        "id": "rule-029"
+      },
+      {
+        "rule": "Constants must be defined in UPPER_SNAKE_CASE at the top of the file.",
+        "scope": "code",
+        "notes": null,
+        "tags": [],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/steering/structure.md",
+          "anchor": "קונבנציות"
+        },
+        "observed_at": "2026-12-07",
+        "id": "rule-030"
+      },
+      {
+        "rule": "Helper functions must be named in camelCase and defined outside components.",
+        "scope": "code",
+        "notes": null,
+        "tags": [],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/steering/structure.md",
+          "anchor": "קונבנציות"
+        },
+        "observed_at": "2026-12-07",
+        "id": "rule-031"
+      },
+      {
+        "rule": "React Hooks must be used for state and side effects.",
+        "scope": "code",
+        "notes": null,
+        "tags": [
+          "state"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/steering/structure.md",
+          "anchor": "קונבנציות"
+        },
+        "observed_at": "2026-12-07",
+        "id": "rule-032"
+      },
+      {
+        "rule": "Props must be destructured in the function signature.",
+        "scope": "code",
+        "notes": null,
+        "tags": [],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/steering/structure.md",
+          "anchor": "קונבנציות"
+        },
+        "observed_at": "2026-12-07",
+        "id": "rule-033"
+      },
+      {
+        "rule": "Each component must have a separate CSS file.",
+        "scope": "ui",
+        "notes": null,
+        "tags": [
+          "ui",
+          "design"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/steering/structure.md",
+          "anchor": "עיצוב"
+        },
+        "observed_at": "2026-12-07",
+        "id": "rule-034"
+      },
+      {
+        "rule": "CSS Grid must be used for the card layout.",
+        "scope": "ui",
+        "notes": null,
+        "tags": [
+          "ui",
+          "design"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/steering/structure.md",
+          "anchor": "עיצוב"
+        },
+        "observed_at": "2026-12-07",
+        "id": "rule-035"
+      },
+      {
+        "rule": "Flexbox must be used for general layout arrangements.",
+        "scope": "ui",
+        "notes": null,
+        "tags": [
+          "ui",
+          "design"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/steering/structure.md",
+          "anchor": "עיצוב"
+        },
+        "observed_at": "2026-12-07",
+        "id": "rule-036"
+      },
+      {
+        "rule": "CSS variables must be used for colors and spacing.",
+        "scope": "ui",
+        "notes": null,
+        "tags": [
+          "ui",
+          "design"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/steering/structure.md",
+          "anchor": "עיצוב"
+        },
+        "observed_at": "2026-12-07",
+        "id": "rule-037"
+      },
+      {
+        "rule": "RTL support must be implemented using `dir` attribute and `:dir()` pseudo-class.",
+        "scope": "ui",
+        "notes": null,
+        "tags": [
+          "rtl",
+          "i18n"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/steering/structure.md",
+          "anchor": "עיצוב"
+        },
+        "observed_at": "2026-12-07",
+        "id": "rule-038"
+      },
+      {
+        "rule": "All interface text must be translated using the t() function from LanguageContext.",
+        "scope": "i18n",
+        "notes": null,
+        "tags": [
+          "i18n"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/steering/ui-guidelines.md",
+          "anchor": "Languages"
+        },
+        "observed_at": "2026-12-07",
+        "id": "rule-039"
+      },
+      {
+        "rule": "Screens in Hebrew or Arabic must be RTL.",
+        "scope": "rtl",
+        "notes": "Numbers, code, and file paths remain LTR.",
+        "tags": [
+          "rtl"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/steering/ui-guidelines.md",
+          "anchor": "RTL"
+        },
+        "observed_at": "2026-12-07",
+        "id": "rule-040"
+      },
+      {
+        "rule": "Use dir=\"rtl\" or dir=\"ltr\" on the root element for direction control.",
+        "scope": "rtl",
+        "notes": null,
+        "tags": [
+          "rtl"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/steering/ui-guidelines.md",
+          "anchor": "RTL"
+        },
+        "observed_at": "2026-12-07",
+        "id": "rule-041"
+      },
+      {
+        "rule": "Avoid float and margin-left/right; use margin-inline-start/end instead.",
+        "scope": "rtl",
+        "notes": null,
+        "tags": [
+          "rtl"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/steering/ui-guidelines.md",
+          "anchor": "RTL"
+        },
+        "observed_at": "2026-12-07",
+        "id": "rule-042"
+      },
+      {
+        "rule": "The game must work on mobile with a minimum width of 360px.",
+        "scope": "mobile",
+        "notes": null,
+        "tags": [
+          "mobile"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/steering/ui-guidelines.md",
+          "anchor": "Technical Constraints"
+        },
+        "observed_at": "2026-12-07",
+        "id": "rule-043"
+      },
+      {
+        "rule": "Animations must be smooth (60fps) using CSS transitions, not JavaScript animations.",
+        "scope": "performance",
+        "notes": null,
+        "tags": [
+          "performance"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/steering/ui-guidelines.md",
+          "anchor": "Technical Constraints"
+        },
+        "observed_at": "2026-12-07",
+        "id": "rule-044"
+      },
+      {
+        "rule": "The game must track moves and time taken.",
+        "scope": "game-logic",
+        "notes": null,
+        "tags": [
+          "game-logic"
+        ],
+        "source": {
+          "tool": "shared",
+          "file": "README.md",
+          "anchor": "✨ Features"
+        },
+        "observed_at": "2026-12-07",
+        "id": "rule-045"
+      },
+      {
+        "rule": "The best score must be saved in local storage.",
+        "scope": "storage",
+        "notes": null,
+        "tags": [
+          "storage"
+        ],
+        "source": {
+          "tool": "shared",
+          "file": "README.md",
+          "anchor": "✨ Features"
+        },
+        "observed_at": "2026-12-07",
+        "id": "rule-046"
+      },
+      {
+        "rule": "The game must work seamlessly on desktop, tablet, and mobile devices.",
+        "scope": "ui",
+        "notes": null,
+        "tags": [
+          "mobile",
+          "ui"
+        ],
+        "source": {
+          "tool": "shared",
+          "file": "README.md",
+          "anchor": "✨ Features"
+        },
+        "observed_at": "2026-12-07",
+        "id": "rule-047"
+      },
+      {
+        "rule": "Card flip animations and visual feedback must be smooth.",
+        "scope": "ui",
+        "notes": null,
+        "tags": [
+          "ui",
+          "design"
+        ],
+        "source": {
+          "tool": "shared",
+          "file": "README.md",
+          "anchor": "✨ Features"
+        },
+        "observed_at": "2026-12-07",
+        "id": "rule-048"
+      }
+    ],
+    "warnings": [
+      {
+        "area": "Game logic in `src/App.jsx`",
+        "message": "Changes since the last release must be listed for the user.",
+        "severity": "high",
+        "tags": [
+          "game-logic"
+        ],
+        "source": {
+          "tool": "claude_code",
+          "file": ".claude/commands/release.md",
+          "anchor": "1. Check the code before building"
+        },
+        "observed_at": "2026-12-07",
+        "id": "warn-001"
+      },
+      {
+        "area": "win condition, click guards, timer effect, best-score logic, `shuffle`, `SYMBOLS`, `Card`, `LanguageProvider`",
+        "message": "Do not change these areas without careful review.",
+        "severity": "high",
+        "tags": [
+          "game-logic",
+          "state"
+        ],
+        "source": {
+          "tool": "claude_code",
+          "file": ".claude/plans/game-history.md",
+          "anchor": "Files to touch"
+        },
+        "observed_at": "2026-12-07",
+        "id": "warn-002"
+      },
+      {
+        "area": "Win condition `isGameComplete`",
+        "message": "Do not compare `matchedCards` with `SYMBOLS.length` instead of `cards.length`.",
+        "severity": "high",
+        "tags": [
+          "game-logic"
+        ],
+        "source": {
+          "tool": "claude_code",
+          "file": "CLAUDE.md",
+          "anchor": "Sensitive Areas"
+        },
+        "observed_at": "2026-12-07",
+        "id": "warn-003"
+      },
+      {
+        "area": "Guards at the top of `handleCardClick`",
+        "message": "Do not remove the checks for two cards already open, card already matched, or same card clicked twice.",
+        "severity": "high",
+        "tags": [
+          "game-logic"
+        ],
+        "source": {
+          "tool": "claude_code",
+          "file": "CLAUDE.md",
+          "anchor": "Sensitive Areas"
+        },
+        "observed_at": "2026-12-07",
+        "id": "warn-004"
+      },
+      {
+        "area": "`mismatchTimeoutRef` and `clearMismatchTimeout()`",
+        "message": "Ensure the timeout is cancelled in `initializeGame()`, `handleReset()`, and on unmount.",
+        "severity": "high",
+        "tags": [
+          "game-logic"
+        ],
+        "source": {
+          "tool": "claude_code",
+          "file": "CLAUDE.md",
+          "anchor": "Sensitive Areas"
+        },
+        "observed_at": "2026-12-07",
+        "id": "warn-005"
+      },
+      {
+        "area": "Timer effect",
+        "message": "Do not change the dependencies of the timer effect.",
+        "severity": "high",
+        "tags": [
+          "game-logic"
+        ],
+        "source": {
+          "tool": "claude_code",
+          "file": "CLAUDE.md",
+          "anchor": "Sensitive Areas"
+        },
+        "observed_at": "2026-12-07",
+        "id": "warn-006"
+      },
+      {
+        "area": "Best score logic",
+        "message": "Ensure `localStorage` values are parsed correctly and the key is not renamed.",
+        "severity": "high",
+        "tags": [
+          "storage"
+        ],
+        "source": {
+          "tool": "claude_code",
+          "file": "CLAUDE.md",
+          "anchor": "Sensitive Areas"
+        },
+        "observed_at": "2026-12-07",
+        "id": "warn-007"
+      },
+      {
+        "area": "`shuffle()`",
+        "message": "Do not replace the Fisher-Yates shuffle with a biased alternative.",
+        "severity": "high",
+        "tags": [
+          "game-logic"
+        ],
+        "source": {
+          "tool": "claude_code",
+          "file": "CLAUDE.md",
+          "anchor": "Sensitive Areas"
+        },
+        "observed_at": "2026-12-07",
+        "id": "warn-008"
+      },
+      {
+        "area": "`SYMBOLS`",
+        "message": "Do not change the number of symbols without adjusting the board size.",
+        "severity": "high",
+        "tags": [
+          "game-logic"
+        ],
+        "source": {
+          "tool": "claude_code",
+          "file": "CLAUDE.md",
+          "anchor": "Sensitive Areas"
+        },
+        "observed_at": "2026-12-07",
+        "id": "warn-009"
+      },
+      {
+        "area": "`Card` keyboard and ARIA",
+        "message": "Ensure `tabIndex`, Enter/Space handling, and `aria-label` are correct.",
+        "severity": "high",
+        "tags": [
+          "accessibility"
+        ],
+        "source": {
+          "tool": "claude_code",
+          "file": "CLAUDE.md",
+          "anchor": "Sensitive Areas"
+        },
+        "observed_at": "2026-12-07",
+        "id": "warn-010"
+      },
+      {
+        "area": "`LanguageProvider` and `LANGUAGE_KEY`",
+        "message": "Do not rename the key or remove the fallback in `t()`.",
+        "severity": "high",
+        "tags": [
+          "i18n"
+        ],
+        "source": {
+          "tool": "claude_code",
+          "file": "CLAUDE.md",
+          "anchor": "Sensitive Areas"
+        },
+        "observed_at": "2026-12-07",
+        "id": "warn-011"
+      },
+      {
+        "area": "`closeSettings` and its `useCallback`",
+        "message": "Ensure `useCallback` is used to prevent focus and effect issues.",
+        "severity": "high",
+        "tags": [
+          "ui"
+        ],
+        "source": {
+          "tool": "claude_code",
+          "file": "CLAUDE.md",
+          "anchor": "Sensitive Areas"
+        },
+        "observed_at": "2026-12-07",
+        "id": "warn-012"
+      },
+      {
+        "area": "Card Generation Logic (App.jsx)",
+        "message": "Must dynamically select N pairs based on difficulty, maintain Fisher-Yates shuffle integrity, and avoid off-by-one errors.",
+        "severity": "high",
+        "tags": [
+          "game-logic",
+          "performance"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/specs/difficulty-levels/design.md",
+          "anchor": "Risks / Sensitive Areas"
+        },
+        "observed_at": "2026-12-07",
+        "id": "warn-013"
+      },
+      {
+        "area": "localStorage Migration",
+        "message": "Data loss if migration fails or user has corrupted data.",
+        "severity": "high",
+        "tags": [
+          "storage"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/specs/difficulty-levels/design.md",
+          "anchor": "Risks / Sensitive Areas"
+        },
+        "observed_at": "2026-12-07",
+        "id": "warn-014"
+      },
+      {
+        "area": "Grid CSS Responsiveness",
+        "message": "6x6 grid may not fit on small screens or may have tiny cards.",
+        "severity": "high",
+        "tags": [
+          "ui",
+          "mobile"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/specs/difficulty-levels/design.md",
+          "anchor": "Risks / Sensitive Areas"
+        },
+        "observed_at": "2026-12-07",
+        "id": "warn-015"
+      },
+      {
+        "area": "Shuffle Algorithm with Variable Pairs",
+        "message": "Algorithm bug may favor certain positions (bias).",
+        "severity": "medium",
+        "tags": [
+          "game-logic"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/specs/difficulty-levels/design.md",
+          "anchor": "Risks / Sensitive Areas"
+        },
+        "observed_at": "2026-12-07",
+        "id": "warn-016"
+      },
+      {
+        "area": "Best Score Display Logic",
+        "message": "Showing wrong score (e.g., Easy score when playing Hard).",
+        "severity": "medium",
+        "tags": [
+          "ui",
+          "storage"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/specs/difficulty-levels/design.md",
+          "anchor": "Risks / Sensitive Areas"
+        },
+        "observed_at": "2026-12-07",
+        "id": "warn-017"
+      },
+      {
+        "area": "Translation Completeness",
+        "message": "Missing translations for new strings (difficulty names, UI labels).",
+        "severity": "medium",
+        "tags": [
+          "i18n"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/specs/difficulty-levels/design.md",
+          "anchor": "Risks / Sensitive Areas"
+        },
+        "observed_at": "2026-12-07",
+        "id": "warn-018"
+      },
+      {
+        "area": "preferredDifficulty Storage",
+        "message": "Very low risk; optional enhancement, doesn't affect gameplay.",
+        "severity": "low",
+        "tags": [
+          "storage"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/specs/difficulty-levels/design.md",
+          "anchor": "Risks / Sensitive Areas"
+        },
+        "observed_at": "2026-12-07",
+        "id": "warn-019"
+      },
+      {
+        "area": "localStorage migration",
+        "message": "Ensure no data loss during migration of existing `bestScore`.",
+        "severity": "high",
+        "tags": [
+          "storage",
+          "difficulty"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/specs/difficulty-levels/requirements.md",
+          "anchor": "Functional Requirements"
+        },
+        "observed_at": "2026-12-07",
+        "id": "warn-020"
+      },
+      {
+        "area": "Emoji set expansion",
+        "message": "Verify the expanded emoji set has at least 18 unique emojis.",
+        "severity": "medium",
+        "tags": [
+          "design",
+          "difficulty"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/specs/difficulty-levels/requirements.md",
+          "anchor": "Functional Requirements"
+        },
+        "observed_at": "2026-12-07",
+        "id": "warn-021"
+      },
+      {
+        "area": "Performance on Hard mode",
+        "message": "Ensure card flip animations maintain 60fps on 36-card grid.",
+        "severity": "high",
+        "tags": [
+          "performance",
+          "difficulty"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/specs/difficulty-levels/requirements.md",
+          "anchor": "Non-Functional Requirements"
+        },
+        "observed_at": "2026-12-07",
+        "id": "warn-022"
+      },
+      {
+        "area": "src/App.jsx - shuffle() function",
+        "message": "Do not modify the Fisher-Yates shuffle algorithm without statistical testing.",
+        "severity": "high",
+        "tags": [
+          "game-logic"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/steering/ui-guidelines.md",
+          "anchor": "Sensitive Areas"
+        },
+        "observed_at": "2026-12-07",
+        "id": "warn-023"
+      },
+      {
+        "area": "src/App.jsx - handleCardClick() logic",
+        "message": "Avoid changing the card matching and flipping logic without thorough testing.",
+        "severity": "high",
+        "tags": [
+          "game-logic"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/steering/ui-guidelines.md",
+          "anchor": "Sensitive Areas"
+        },
+        "observed_at": "2026-12-07",
+        "id": "warn-024"
+      },
+      {
+        "area": "Card object structure",
+        "message": "Do not alter the Card object structure without updating GameBoard.jsx and Card.jsx.",
+        "severity": "high",
+        "tags": [
+          "game-logic"
+        ],
+        "source": {
+          "tool": "kiro",
+          "file": ".kiro/steering/ui-guidelines.md",
+          "anchor": "Sensitive Areas"
+        },
+        "observed_at": "2026-12-07",
+        "id": "warn-025"
+      },
+      {
+        "area": "src/App.jsx",
+        "message": "Do not modify the `symbols` array without ensuring all pairs are unique.",
+        "severity": "high",
+        "tags": [
+          "game-logic"
+        ],
+        "source": {
+          "tool": "shared",
+          "file": "README.md",
+          "anchor": "🎨 Customization"
+        },
+        "observed_at": "2026-12-07",
+        "id": "warn-026"
+      },
+      {
+        "area": "src/styles/GameBoard.css",
+        "message": "Changing the grid layout may affect responsiveness; test thoroughly on all devices.",
+        "severity": "medium",
+        "tags": [
+          "ui",
+          "mobile"
+        ],
+        "source": {
+          "tool": "shared",
+          "file": "README.md",
+          "anchor": "🎨 Customization"
+        },
+        "observed_at": "2026-12-07",
+        "id": "warn-027"
+      },
+      {
+        "area": "src/styles/index.css",
+        "message": "Modifying main background colors should maintain accessibility standards.",
+        "severity": "medium",
+        "tags": [
+          "ui",
+          "accessibility"
+        ],
+        "source": {
+          "tool": "shared",
+          "file": "README.md",
+          "anchor": "🎨 Customization"
+        },
+        "observed_at": "2026-12-07",
+        "id": "warn-028"
+      }
+    ]
+  }
+}

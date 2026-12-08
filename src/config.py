@@ -74,3 +74,7 @@ def existing_sources():
         else:
             print(f"[אזהרה] לכלי {src['tool']} לא הוגדר נתיב תקין: {root!r} - מדלגת")
     return result
+
+# --- Stage C: structured knowledge layer ---
+KNOWLEDGE_PATH = Path(__file__).resolve().parent.parent / "data" / "knowledge.json"
+MAX_SQL_ROWS = 100             # cap on rows a structured query may return

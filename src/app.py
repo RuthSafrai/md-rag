@@ -1,4 +1,5 @@
-"""Chat UI (Gradio). Stage B: every question runs through DocsQAWorkflow."""
+"""Chat UI (Gradio). Every question runs through DocsQAWorkflow
+(Stage B: validations + retry, Stage C: Router to the structured data)."""
 import gradio as gr
 
 from query_workflow import build_workflow, format_result
@@ -24,6 +25,9 @@ demo = gr.ChatInterface(
         "מה הצבע העיקרי שנבחר לעיצוב?",
         "אילו הנחיות קיימות לגבי RTL?",
         "אילו פיצ'רים נוספו לפרויקט?",
+        "תן לי רשימה של כל ההחלטות הטכניות שהתקבלו בפרויקט",
+        "מה ההנחיה העדכנית לגבי שימוש ב-RTL בממשק?",
+        "אילו דברים סומנו כרגישים / לא לגעת בשבוע האחרון?",
     ],
 )
 
