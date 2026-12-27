@@ -46,9 +46,10 @@ from llama_index.core.tools import ToolMetadata
 from llama_index.core.workflow import Context, Event, StartEvent, StopEvent, Workflow, step
 
 from config import (
-    COSINE_CUTOFF, KNOWLEDGE_PATH, MAX_QUESTION_CHARS, MAX_SEARCH_ATTEMPTS, MAX_SQL_ROWS,
+    COSINE_CUTOFF, MAX_QUESTION_CHARS, MAX_SEARCH_ATTEMPTS, MAX_SQL_ROWS,
     MIN_QUESTION_CHARS, RERANK_CUTOFF, RERANK_TOP_N,
 )
+from projects import get_project, project_arg
 from query_engine import QueryComponents, build_components, format_sources
 from structured_store import SCHEMA_DESCRIPTION, StructuredStore, clean_sql
 
@@ -394,14 +395,18 @@ class DocsQAWorkflow(Workflow):
 
 
 # ============================================================== public API
-def build_workflow(timeout: float = 180) -> DocsQAWorkflow:
+def build_workflow(project_name: str | None = None, timeout: float = 180) -> DocsQAWorkflow:
+    """A workflow bound to ONE project: its Pinecone namespace and its knowledge.json."""
+    project = get_project(project_name)
     store = None
-    if KNOWLEDGE_PATH.exists():
-        store = StructuredStore()
-        print(f"[structured] {KNOWLEDGE_PATH.name}: {store.counts}")
+    if project.knowledge_path.exists():
+        store = StructuredStore(project.knowledge_path)
+        print(f"[structured] {project.name}: {store.counts}")
     else:
-        print(f"[structured] {KNOWLEDGE_PATH} not found - semantic search only. Run: python src/extract.py")
-    return DocsQAWorkflow(components=build_components(), store=store, timeout=timeout, verbose=False)
+        print(f"[structured] {project.name}: {project.knowledge_path} not found - semantic search only. "
+              f"Run: python src/extract.py --project {project.name}")
+    return DocsQAWorkflow(components=build_components(project.namespace), store=store,
+                          timeout=timeout, verbose=False)
 
 
 def format_rows_sources(rows: list[dict]) -> str:
@@ -434,7 +439,8 @@ def format_result(result: QAResult) -> str:
 
 
 async def _cli() -> None:
-    workflow = build_workflow()
+    import sys
+    workflow = build_workflow(project_arg(sys.argv))   # python src/query_workflow.py [--project NAME]
     while True:
         q = input("\nשאלה (Enter ריק ליציאה): ").strip()
         if not q:

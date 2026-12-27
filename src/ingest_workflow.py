@@ -1,7 +1,7 @@
 """
 Stage B - the ingestion pipeline (prepare.py) as an event-driven Workflow.
 
-    StartEvent(dry_run)
+    StartEvent(project, dry_run)
         |
     [load] --no files / all empty--> StopEvent(error)
         | DocumentsLoadedEvent
@@ -23,6 +23,7 @@ from llama_index.core.workflow import Context, Event, StartEvent, StopEvent, Wor
 
 from loader import load_documents
 from prepare import build_index, chunk, get_vector_store
+from projects import get_project, project_arg
 
 MIN_CHUNK_CHARS = 20   # shorter chunks are only a heading or a stray line: no value as search results
 
@@ -40,10 +41,14 @@ class IngestWorkflow(Workflow):
     @step
     async def load(self, ctx: Context, ev: StartEvent) -> DocumentsLoadedEvent | StopEvent:
         await ctx.store.set("dry_run", bool(ev.get("dry_run", False)))
+        project = get_project(ev.get("project"))          # None -> the first project
+        await ctx.store.set("project", project.name)
+        await ctx.store.set("namespace", project.namespace)
+        print(f"[load] project {project.name}: {project.path}")
 
-        documents = await asyncio.to_thread(load_documents)
+        documents = await asyncio.to_thread(load_documents, project.path)
         if not documents:
-            return StopEvent(result="❌ No md files found. Check PROJECT_PATH in .env")
+            return StopEvent(result=f"❌ No md files found in project {project.name!r}: {project.path}")
 
         # validation: an empty file creates empty chunks and wastes embeddings
         non_empty = [d for d in documents if d.text.strip()]
@@ -72,24 +77,26 @@ class IngestWorkflow(Workflow):
     @step
     async def index(self, ctx: Context, ev: NodesReadyEvent) -> StopEvent:
         docs = await ctx.store.get("documents_count")
-        summary = f"{docs} documents -> {len(ev.nodes)} chunks"
+        namespace = await ctx.store.get("namespace")
+        summary = f"{await ctx.store.get('project')}: {docs} documents -> {len(ev.nodes)} chunks"
 
         if await ctx.store.get("dry_run"):
             return StopEvent(result=f"🧪 Dry run: {summary} (nothing was written to Pinecone)")
 
         def _write() -> None:
-            build_index(ev.nodes, get_vector_store())
+            build_index(ev.nodes, get_vector_store(namespace))
 
         await asyncio.to_thread(_write)
-        return StopEvent(result=f"✅ Indexed {summary}")
+        return StopEvent(result=f"✅ Indexed {summary} (namespace {namespace})")
 
 
-async def main(dry_run: bool = False) -> None:
+async def main(project: str | None = None, dry_run: bool = False) -> None:
     # timeout=None: embedding many chunks can take minutes
-    result = await IngestWorkflow(timeout=None).run(dry_run=dry_run)
+    result = await IngestWorkflow(timeout=None).run(project=project, dry_run=dry_run)
     print(result)
 
 
 if __name__ == "__main__":
+    # python src/ingest_workflow.py [--project NAME] [--dry-run]
     import sys
-    asyncio.run(main(dry_run="--dry-run" in sys.argv))
+    asyncio.run(main(project=project_arg(sys.argv), dry_run="--dry-run" in sys.argv))

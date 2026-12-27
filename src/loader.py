@@ -57,9 +57,13 @@ def extract_title(text: str, fallback: str) -> str:
             return line[2:].strip()
     return fallback
 
-def load_documents():
+def load_documents(root: str | None = None):
+    """Loads the md files of one project folder. root=None -> the first configured project."""
+    if root is None:
+        from projects import get_project   # imported here: projects.py imports config, not loader
+        root = get_project().path
     documents = []
-    for src in existing_sources():
+    for src in existing_sources(root):
         tool, root = src["tool"], Path(src["root"]).resolve()
         files = find_md_files(root, src["patterns"])
         print(f"[{tool}] נמצאו {len(files)} קבצי md")
@@ -98,5 +102,9 @@ def load_documents():
 
 
 if __name__ == "__main__":
-    for d in load_documents():
+    import sys
+    from projects import get_project, project_arg
+    project = get_project(project_arg(sys.argv))
+    print(f"project: {project.name} ({project.path})")
+    for d in load_documents(project.path):
         print(f"{d.metadata['tool']:12} {d.metadata['doc_type']:15} {d.metadata['rel_path']}")

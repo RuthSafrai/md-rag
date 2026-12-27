@@ -39,7 +39,6 @@ MAX_QUESTION_CHARS = 1000
 SOURCES = [
     {
         "tool": "claude_code",
-        "root": PROJECT_PATH,
         "patterns": [
             "**/CLAUDE.md",          # כולל גם את CLAUDE.md שבשורש
             ".claude/**/*.md",       # commands / agents / skills / plans
@@ -47,14 +46,12 @@ SOURCES = [
     },
     {
         "tool": "kiro",
-        "root": PROJECT_PATH,
         "patterns": [
             ".kiro/**/*.md",         # steering + specs
         ],
     },
     {
         "tool": "shared",            # קבצים של הפרויקט עצמו, לא של כלי מסוים
-        "root": PROJECT_PATH,
         "patterns": [
             "README.md",
             "docs/**/*.md",
@@ -64,16 +61,13 @@ SOURCES = [
 EXCLUDED_DIRS = {"node_modules", ".git", ".venv", "venv", "dist", "build", "__pycache__"}
 
 
-def existing_sources():
-    """מחזיר רק מקורות שהוגדר להם נתיב שקיים בפועל."""
-    result = []
-    for src in SOURCES:
-        root = src["root"]
-        if root and Path(root).is_dir():
-            result.append(src)
-        else:
-            print(f"[אזהרה] לכלי {src['tool']} לא הוגדר נתיב תקין: {root!r} - מדלגת")
-    return result
+def existing_sources(root: str | None):
+    """The SOURCES of one project folder (each source gets that folder as its root).
+    The folder comes from projects.py: a project from projects.json, or PROJECT_PATH."""
+    if not root or not Path(root).is_dir():
+        print(f"[אזהרה] תיקיית הפרויקט לא קיימת: {root!r} - מדלגת")
+        return []
+    return [{**src, "root": root} for src in SOURCES]
 
 # --- Stage C: structured knowledge layer ---
 KNOWLEDGE_PATH = Path(__file__).resolve().parent.parent / "data" / "knowledge.json"

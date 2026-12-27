@@ -9,8 +9,9 @@ written next to it, or else the file's last-modified date).
 Incremental: a file whose sha256 did not change keeps its items from the previous run,
 so re-running costs LLM calls only for files that changed.
 
-    python src/extract.py            # extract (only changed files)
-    python src/extract.py --full     # re-extract everything
+    python src/extract.py                    # extract (only changed files), first project
+    python src/extract.py --project NAME     # a specific project from projects.json
+    python src/extract.py --full             # re-extract everything
 """
 import hashlib
 import json
@@ -22,8 +23,9 @@ from llama_index.core import PromptTemplate
 from llama_index.core.program import LLMTextCompletionProgram
 from llama_index.llms.cohere import Cohere
 
-from config import COHERE_API_KEY, KNOWLEDGE_PATH, LLM_MODEL
+from config import COHERE_API_KEY, LLM_MODEL
 from loader import load_documents
+from projects import get_project, project_arg
 from schema import ITEM_TYPES, SCHEMA_VERSION, TAGS, FileExtraction
 
 EXTRACT_PROMPT = PromptTemplate(
@@ -90,18 +92,22 @@ def to_records(extraction: FileExtraction, doc) -> dict[str, list[dict]]:
     return records
 
 
-def load_previous() -> dict:
-    if KNOWLEDGE_PATH.exists():
-        return json.loads(KNOWLEDGE_PATH.read_text(encoding="utf-8"))
+def load_previous(path) -> dict:
+    if path.exists():
+        return json.loads(path.read_text(encoding="utf-8"))
     return {}
 
 
-def main(full: bool = False) -> None:
-    documents = [d for d in load_documents() if d.text.strip()]
-    if not documents:
-        sys.exit("❌ No md files found. Check PROJECT_PATH in .env")
+def main(project_name: str | None = None, full: bool = False) -> None:
+    project = get_project(project_name)
+    knowledge_path = project.knowledge_path
+    print(f"project: {project.name} -> {knowledge_path}")
 
-    previous = {} if full else load_previous()
+    documents = [d for d in load_documents(project.path) if d.text.strip()]
+    if not documents:
+        sys.exit(f"❌ No md files found in project {project.name!r}: {project.path}")
+
+    previous = {} if full else load_previous(knowledge_path)
     prev_hashes = {f["path"]: f["hash"] for s in previous.get("sources", []) for f in s["files"]}
     prev_items = previous.get("items", {})
 
@@ -137,10 +143,10 @@ def main(full: bool = False) -> None:
         "sources": [{"tool": t, "files": f} for t, f in sources.items()],
         "items": items,
     }
-    KNOWLEDGE_PATH.parent.mkdir(exist_ok=True)
-    KNOWLEDGE_PATH.write_text(json.dumps(knowledge, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"✅ {KNOWLEDGE_PATH}: " + ", ".join(f"{len(v)} {k}" for k, v in items.items()))
+    knowledge_path.parent.mkdir(parents=True, exist_ok=True)
+    knowledge_path.write_text(json.dumps(knowledge, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"✅ {knowledge_path}: " + ", ".join(f"{len(v)} {k}" for k, v in items.items()))
 
 
 if __name__ == "__main__":
-    main(full="--full" in sys.argv)
+    main(project_name=project_arg(sys.argv), full="--full" in sys.argv)

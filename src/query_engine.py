@@ -50,10 +50,11 @@ class QueryComponents:
     synthesizer: BaseSynthesizer
 
 
-def build_components() -> QueryComponents:
+def build_components(namespace: str = PINECONE_NAMESPACE) -> QueryComponents:
+    """The query blocks for one project: the retriever searches only that project's namespace."""
     pc = Pinecone(api_key=PINECONE_API_KEY)
     vector_store = PineconeVectorStore(
-        pinecone_index=pc.Index(PINECONE_INDEX_NAME), namespace=PINECONE_NAMESPACE
+        pinecone_index=pc.Index(PINECONE_INDEX_NAME), namespace=namespace
     )
     embed_model = CohereEmbedding(api_key=COHERE_API_KEY, model_name=EMBED_MODEL)
     index = VectorStoreIndex.from_vector_store(vector_store, embed_model=embed_model)
@@ -69,9 +70,9 @@ def build_components() -> QueryComponents:
     )
 
 
-def build_query_engine() -> RetrieverQueryEngine:
+def build_query_engine(namespace: str = PINECONE_NAMESPACE) -> RetrieverQueryEngine:
     """Stage A: the same blocks as one linear pipeline (kept for comparison)."""
-    c = build_components()
+    c = build_components(namespace)
     return RetrieverQueryEngine(
         retriever=c.retriever,
         response_synthesizer=c.synthesizer,
@@ -93,7 +94,9 @@ def format_sources(nodes: list[NodeWithScore]) -> str:
 
 
 if __name__ == "__main__":
-    engine = build_query_engine()
+    import sys
+    from projects import get_project, project_arg
+    engine = build_query_engine(get_project(project_arg(sys.argv)).namespace)
     while True:
         q = input("\nשאלה (Enter ריק ליציאה): ").strip()
         if not q:

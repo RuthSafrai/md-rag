@@ -12,6 +12,7 @@ from config import (
     PINECONE_API_KEY, PINECONE_INDEX_NAME, PINECONE_NAMESPACE,
 )
 from loader import load_documents
+from projects import get_project, project_arg
 
 
 def chunk(documents):
@@ -23,7 +24,8 @@ def chunk(documents):
     return nodes
 
 
-def get_vector_store():
+def get_vector_store(namespace: str = PINECONE_NAMESPACE):
+    """The Pinecone store of one namespace (one project). Clears that namespace before rebuilding."""
     pc = Pinecone(api_key=PINECONE_API_KEY)
     if PINECONE_INDEX_NAME not in pc.list_indexes().names():
         print(f"יוצרת אינדקס חדש ב-Pinecone: {PINECONE_INDEX_NAME}")
@@ -35,11 +37,11 @@ def get_vector_store():
         )
     pinecone_index = pc.Index(PINECONE_INDEX_NAME)
 
-    if PINECONE_NAMESPACE in pinecone_index.describe_index_stats().namespaces:
-        pinecone_index.delete(delete_all=True, namespace=PINECONE_NAMESPACE)
-        print("ה-namespace הקודם נוקה")
+    if namespace in pinecone_index.describe_index_stats().namespaces:
+        pinecone_index.delete(delete_all=True, namespace=namespace)
+        print(f"ה-namespace הקודם נוקה: {namespace}")
 
-    return PineconeVectorStore(pinecone_index=pinecone_index, namespace=PINECONE_NAMESPACE)
+    return PineconeVectorStore(pinecone_index=pinecone_index, namespace=namespace)
 
 
 def build_index(nodes, vector_store):
@@ -53,17 +55,19 @@ def build_index(nodes, vector_store):
     )
 
 
-def main():
-    documents = load_documents()
-    print(f"נטענו {len(documents)} מסמכים")
+def main(project_name: str | None = None):
+    project = get_project(project_name)
+    documents = load_documents(project.path)
+    print(f"[{project.name}] נטענו {len(documents)} מסמכים")
     if not documents:
-        raise SystemExit("לא נמצאו קבצים. בדקי את PROJECT_PATH בקובץ .env")
+        raise SystemExit("לא נמצאו קבצים. בדקי את הנתיב של הפרויקט")
 
     nodes = chunk(documents)
-    vector_store = get_vector_store()
+    vector_store = get_vector_store(project.namespace)
     build_index(nodes, vector_store)
-    print("✅ האינדוקס הסתיים")
+    print(f"✅ האינדוקס הסתיים ({project.namespace})")
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    main(project_arg(sys.argv))

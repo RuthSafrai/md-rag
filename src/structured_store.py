@@ -96,8 +96,11 @@ class StructuredStore:
 
 
 if __name__ == "__main__":
-    store = StructuredStore()
-    print(f"{KNOWLEDGE_PATH} ({store.generated_at}): {store.counts}")
+    import sys
+    from projects import get_project, project_arg
+    project = get_project(project_arg(sys.argv))
+    store = StructuredStore(project.knowledge_path)
+    print(f"[{project.name}] {project.knowledge_path} ({store.generated_at}): {store.counts}")
     while True:
         sql = input("\nSQL (Enter ריק ליציאה): ").strip()
         if not sql:
