@@ -4,7 +4,16 @@
 The UI presents the system as an agent: a header that says what it is, a side panel
 that explains how it works, and on every answer a collapsible "agent route" that shows
 the steps the workflow actually took (from QAResult.trace).
+
+Project selector: a dropdown lists the projects from projects.json (projects.py).
+Each project has its own workflow (its own Pinecone namespace and knowledge.json),
+built the first time it is chosen and then reused.
+
+"Add project" panel: name + folder path -> check (local only, no API) -> save to projects.json,
+run the ingest workflow, optionally extract the structured data, and select the new project.
 """
+import asyncio
+import html
 import json
 import time
 from pathlib import Path
@@ -12,20 +21,39 @@ from pathlib import Path
 import gradio as gr
 from gradio import ChatMessage
 
-from config import KNOWLEDGE_PATH
-from query_workflow import QAResult, build_workflow, format_result
+import extract
+from ingest_workflow import IngestWorkflow
+from loader import load_documents
+from projects import Project, check_new_project, clean_path, load_projects, remove_project, save_project
+from query_workflow import DocsQAWorkflow, QAResult, build_workflow, format_result
 
 ASSETS = Path(__file__).resolve().parent / "assets"
 
-workflow = build_workflow()   # built once; every run gets its own Context (State)
+PROJECTS = load_projects()
+if not PROJECTS:
+    raise SystemExit("❌ No project configured. Create projects.json (see projects.example.json) "
+                     "or set PROJECT_PATH in .env")
+FIRST = next(iter(PROJECTS))
+
+_workflows: dict[str, DocsQAWorkflow] = {}
+
+
+def get_workflow(name: str) -> DocsQAWorkflow:
+    """One workflow per project, built on first use. Every run still gets its own Context (State)."""
+    if name not in _workflows:
+        _workflows[name] = build_workflow(name)
+    return _workflows[name]
+
+
+get_workflow(FIRST)   # build the default project at startup, so the first question is fast
 
 
 # ============================================================== knowledge stats (for the header)
-def knowledge_stats() -> dict:
-    """Files per tool and item counts from knowledge.json (empty if it was not extracted yet)."""
-    if not KNOWLEDGE_PATH.exists():
+def knowledge_stats(project: Project) -> dict:
+    """Files per tool and item counts from the project's knowledge.json (empty if not extracted yet)."""
+    if not project.knowledge_path.exists():
         return {"files": 0, "tools": {}, "items": 0}
-    data = json.loads(KNOWLEDGE_PATH.read_text(encoding="utf-8"))
+    data = json.loads(project.knowledge_path.read_text(encoding="utf-8"))
     tools = {s["tool"]: len(s["files"]) for s in data["sources"]}
     return {
         "files": sum(tools.values()),
@@ -34,7 +62,6 @@ def knowledge_stats() -> dict:
     }
 
 
-STATS = knowledge_stats()
 TOOL_LABELS = {"claude_code": "Claude Code", "kiro": "Kiro", "shared": "תיעוד משותף"}
 
 
@@ -70,16 +97,21 @@ def route_title(result: QAResult) -> str:
 
 
 # ============================================================== chat handler
-async def chat(message: str, history):
-    """Streams two stages: a pending "thinking" bubble, then the route + the answer."""
+async def chat(message: str, history, project_name: str):
+    """Streams two stages: a pending "thinking" bubble, then the route + the answer.
+    project_name comes from the dropdown (an additional input of the ChatInterface)."""
+    if project_name not in PROJECTS:
+        yield [ChatMessage(content="⚠️ בחרי פרויקט מהרשימה.")]
+        return
     thinking = ChatMessage(
-        content="בודק את השאלה, בוחר דרך חיפוש ואוסף מקורות…",
+        content=f"עובד על הפרויקט {project_name}: בודק את השאלה, בוחר דרך חיפוש ואוסף מקורות…",
         metadata={"title": "🧠 הסוכן חושב…", "status": "pending"},
     )
     yield [thinking]
 
     started = time.perf_counter()
     try:
+        workflow = await asyncio.to_thread(get_workflow, project_name)   # first use builds it
         result: QAResult = await workflow.run(question=message)
     except Exception as e:
         print(f"[error] {type(e).__name__}: {e}")   # full details go to the terminal
@@ -94,18 +126,103 @@ async def chat(message: str, history):
     yield [route, ChatMessage(content=format_result(result))]
 
 
-# ============================================================== page content
-tools_html = "".join(
-    f'<li><span>{TOOL_LABELS.get(t, t)}</span><b>{n} קבצים</b></li>' for t, n in STATS["tools"].items()
-)
+# ============================================================== add a project (from the UI)
+def count_md_files(path: str) -> dict[str, int]:
+    """Non-empty md files per tool in a folder. Reads files from disk only: no API call."""
+    counts: dict[str, int] = {}
+    for doc in load_documents(path):
+        if doc.text.strip():
+            tool = doc.metadata["tool"]
+            counts[tool] = counts.get(tool, 0) + 1
+    return counts
 
-HERO = f"""
+
+def describe_counts(counts: dict[str, int]) -> str:
+    return ", ".join(f"{TOOL_LABELS.get(t, t)}: {n}" for t, n in counts.items())
+
+
+async def check_new(name: str, raw_path: str) -> tuple[list[str], str, dict[str, int]]:
+    """Shared by both buttons: validation errors, the cleaned path, and the md files found."""
+    name, path = name.strip(), clean_path(raw_path)
+    errors = check_new_project(name, path)
+    counts = {} if errors else await asyncio.to_thread(count_md_files, path)
+    if not errors and not counts:
+        errors.append("לא נמצאו בתיקייה קבצי md של Claude Code או Kiro "
+                      "(CLAUDE.md, ‎.claude/, ‎.kiro/ וכו').")
+    return errors, path, counts
+
+
+def error_text(errors: list[str]) -> str:
+    return "❌ " + "<br>❌ ".join(errors)
+
+
+async def check_project(name: str, raw_path: str) -> str:
+    errors, _, counts = await check_new(name, raw_path)
+    if errors:
+        return error_text(errors)
+    total = sum(counts.values())
+    return (f"✅ אפשר להוסיף. נמצאו **{total}** קבצי md ({describe_counts(counts)}).<br>"
+            f"בניית האינדקס תשלח את הקבצים האלה ל-Cohere Embed (בערך {total} קבצים).")
+
+
+async def add_project(name: str, raw_path: str, with_extract: bool):
+    """Streams progress to the status line. Outputs: status, project picker, name box, path box."""
+    keep = gr.update()
+    errors, path, counts = await check_new(name, raw_path)
+    if errors:
+        yield error_text(errors), keep, keep, keep
+        return
+    name, total = name.strip(), sum(counts.values())
+
+    project = save_project(name, path)   # the ingest workflow finds the project in projects.json
+    yield f"⏳ בונה אינדקס ל-{name} ({total} קבצים). זה יכול לקחת כמה דקות…", keep, keep, keep
+    try:
+        result = str(await IngestWorkflow(timeout=None).run(project=name))
+        if not result.startswith("✅"):
+            raise RuntimeError(result)
+    except (Exception, SystemExit) as e:
+        remove_project(name)   # no half-added project in the list
+        print(f"[add project] {type(e).__name__}: {e}")
+        yield "❌ בניית האינדקס נכשלה, והפרויקט לא נוסף. הפרטים בטרמינל.", keep, keep, keep
+        return
+
+    note = ""
+    if with_extract:
+        yield f"⏳ האינדקס מוכן. מחלץ נתונים מובנים ({total} קריאות LLM)…", keep, keep, keep
+        try:
+            await asyncio.to_thread(extract.main, name)
+        except (Exception, SystemExit) as e:   # the project still works with semantic search
+            print(f"[add project] extract: {type(e).__name__}: {e}")
+            note = (f"<br>⚠️ החילוץ המובנה נכשל. אפשר להריץ אחר כך: "
+                    f"<code>python src/extract.py --project {name}</code>")
+
+    PROJECTS[name] = project
+    _workflows.pop(name, None)
+    picker = gr.update(choices=list(PROJECTS), value=name, interactive=True)   # .change switches to it
+    yield f"✅ הפרויקט **{name}** נוסף ונבחר.{note}", picker, "", ""
+
+
+def refresh_picker():
+    """On page load: projects added in another tab or before a refresh appear in the list."""
+    return gr.update(choices=list(PROJECTS), interactive=len(PROJECTS) > 1)
+
+
+# ============================================================== page content (per project)
+def esc(text: str) -> str:
+    """Project names and paths come from a local file: show them as text, never as markup."""
+    return html.escape(str(text), quote=True)
+
+
+def hero_html(name: str) -> str:
+    project = PROJECTS[name]
+    stats = knowledge_stats(project)
+    return f"""
 <div class="hero">
   <div class="hero-orb" aria-hidden="true">
     <svg viewBox="0 0 64 64"><path d="M32 6 L38 26 L58 32 L38 38 L32 58 L26 38 L6 32 L26 26 Z"/></svg>
   </div>
   <div class="hero-text">
-    <span class="live"><i></i> סוכן AI · מחובר לתיעוד</span>
+    <span class="live"><i></i> סוכן AI · מחובר לתיעוד של <b dir="ltr">{esc(project.name)}</b></span>
     <h1>מה הולך פה?</h1>
     <p>סוכן AI שקורא את קבצי ה-md שכלי הקוד <b>Claude Code</b> ו-<b>Kiro</b> כותבים תוך כדי עבודה,
        ועונה על שאלות עליהם: החלטות, כללים, אזורים רגישים וסתירות בין הכלים. כל תשובה מגיעה עם מקורות.</p>
@@ -115,14 +232,23 @@ HERO = f"""
     </div>
   </div>
   <div class="hero-stats">
-    <div><b>{STATS["files"]}</b><span>קבצי תיעוד</span></div>
-    <div><b>{len(STATS["tools"])}</b><span>מקורות</span></div>
-    <div><b>{STATS["items"]}</b><span>פריטים מובנים</span></div>
+    <div><b>{stats["files"]}</b><span>קבצי תיעוד</span></div>
+    <div><b>{len(stats["tools"])}</b><span>מקורות</span></div>
+    <div><b>{stats["items"]}</b><span>פריטים מובנים</span></div>
   </div>
 </div>
 """
 
-SIDEBAR = f"""
+
+def sidebar_html(name: str) -> str:
+    project = PROJECTS[name]
+    stats = knowledge_stats(project)
+    tools_html = "".join(
+        f'<li><span>{esc(TOOL_LABELS.get(t, t))}</span><b>{n} קבצים</b></li>' for t, n in stats["tools"].items()
+    )
+    missing = (f'<li><span>עדיין אין נתונים מובנים. הריצי: '
+               f'<code>python src/extract.py --project {esc(project.name)}</code></span></li>')
+    return f"""
 <div class="side">
   <h3>איך הסוכן עובד</h3>
   <ol class="steps">
@@ -134,7 +260,8 @@ SIDEBAR = f"""
   </ol>
   <p class="tip">💡 לחצי על <b>🧭 מסלול הסוכן</b> מעל כל תשובה כדי לראות בדיוק אילו צעדים הוא עשה.</p>
   <h3>מקורות ידע</h3>
-  <ul class="tools">{tools_html or '<li><span>עדיין לא הורץ extract.py</span></li>'}</ul>
+  <p class="path" dir="ltr" title="{esc(project.path)}">📁 {esc(project.path)}</p>
+  <ul class="tools">{tools_html or missing}</ul>
 </div>
 """
 
@@ -206,6 +333,11 @@ footer{display:none !important}
 .tools li{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:8px 12px;border-radius:10px;
   background:var(--background-fill-secondary);border:1px solid var(--border-color-primary)}
 .tools b{font-weight:500;color:var(--body-text-color-subdued)}
+.path{font-size:12px;color:var(--body-text-color-subdued);margin:0 0 8px;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap;text-align:left}
+.picker{padding:12px 16px !important;border-radius:16px !important}
+.gradio-container .ltr input, .gradio-container .ltr textarea{direction:ltr;text-align:left}
+.add-status{font-size:14px;min-height:1.5em}
 
 .welcome{text-align:center;padding:24px 12px 4px}
 .welcome img{width:64px;height:64px;margin:0 auto 10px;display:block}
@@ -225,14 +357,43 @@ THEME = gr.themes.Soft(
 
 
 # ============================================================== layout
+def switch_project(name: str):
+    """New project: new header and side panel, and an empty chat (answers must not mix projects)."""
+    return hero_html(name), sidebar_html(name), [], []
+
+
 with gr.Blocks(title="מה הולך פה? · סוכן התיעוד", fill_height=True) as demo:
-    gr.HTML(HERO)
+    hero = gr.HTML(hero_html(FIRST))
     with gr.Row(equal_height=False):
         with gr.Column(scale=3, min_width=360):
-            gr.ChatInterface(
+            project_picker = gr.Dropdown(
+                choices=list(PROJECTS),
+                value=FIRST,
+                label="📁 על איזה פרויקט הסוכן יעבוד?",
+                info="כל פרויקט מחובר לתיעוד שלו בלבד. החלפת פרויקט מתחילה שיחה חדשה.",
+                interactive=len(PROJECTS) > 1,
+                elem_classes="picker",
+            )
+            with gr.Accordion("➕ הוספת פרויקט", open=False):
+                gr.Markdown("מדביקים את הנתיב לתיקייה של פרויקט שיש בו קבצי md של Claude Code או Kiro. "
+                            "**בדיקה** קוראת רק מהדיסק. **הוספה** בונה אינדקס ומשתמשת במכסת Cohere.",
+                            rtl=True)
+                with gr.Row():
+                    new_name = gr.Textbox(label="שם הפרויקט", placeholder="my-project",
+                                          max_lines=1, scale=1, elem_classes="ltr")
+                    new_path = gr.Textbox(label="נתיב לתיקייה", placeholder=r"C:\projects\my-project",
+                                          max_lines=1, scale=3, elem_classes="ltr")
+                with_extract = gr.Checkbox(
+                    value=False, label="לחלץ גם נתונים מובנים (החלטות, כללים, אזהרות): קריאת LLM לכל קובץ")
+                with gr.Row():
+                    check_btn = gr.Button("🔍 בדיקה", variant="secondary")
+                    add_btn = gr.Button("➕ הוספה ובניית אינדקס", variant="primary")
+                add_status = gr.Markdown(rtl=True, elem_classes="add-status")
+            chat_ui = gr.ChatInterface(
                 fn=chat,
+                additional_inputs=[project_picker],   # already rendered above, so it stays there
                 chatbot=gr.Chatbot(
-                    height=560,
+                    height=520,
                     rtl=True,
                     layout="bubble",
                     placeholder=WELCOME,
@@ -244,13 +405,15 @@ with gr.Blocks(title="מה הולך פה? · סוכן התיעוד", fill_height
                     placeholder="שאלי את הסוכן על התיעוד… למשל: אילו החלטות התקבלו לגבי אחסון?",
                     rtl=True, submit_btn=True, show_label=False,
                 ),
+                # one-item lists: with additional_inputs Gradio needs lists, and leaving the
+                # project out means clicking an example keeps the project that is selected
                 examples=[
-                    "מה הצבע העיקרי שנבחר לעיצוב?",
-                    "איך מתקינים ומריצים את המערכת?",
-                    "אילו הנחיות קיימות לגבי RTL?",
-                    "תן לי רשימה של כל ההחלטות הטכניות שהתקבלו בפרויקט",
-                    "מה ההנחיה העדכנית לגבי שימוש ב-RTL בממשק?",
-                    "אילו דברים סומנו כרגישים / לא לגעת בשבוע האחרון?",
+                    ["מה הצבע העיקרי שנבחר לעיצוב?"],
+                    ["איך מתקינים ומריצים את המערכת?"],
+                    ["אילו הנחיות קיימות לגבי RTL?"],
+                    ["תן לי רשימה של כל ההחלטות הטכניות שהתקבלו בפרויקט"],
+                    ["מה ההנחיה העדכנית לגבי שימוש ב-RTL בממשק?"],
+                    ["אילו דברים סומנו כרגישים / לא לגעת בשבוע האחרון?"],
                 ],
                 example_labels=[
                     "🎨 הצבע העיקרי", "🛠️ התקנה והרצה", "↔️ הנחיות RTL",
@@ -259,8 +422,22 @@ with gr.Blocks(title="מה הולך פה? · סוכן התיעוד", fill_height
                 fill_height=False,
             )
         with gr.Column(scale=1, min_width=260):
-            gr.HTML(SIDEBAR)
+            sidebar = gr.HTML(sidebar_html(FIRST))
     gr.HTML(FOOTER)
+
+    project_picker.change(
+        switch_project,
+        inputs=project_picker,
+        outputs=[hero, sidebar, chat_ui.chatbot, chat_ui.chatbot_state],
+    )
+    check_btn.click(check_project, inputs=[new_name, new_path], outputs=add_status)
+    add_btn.click(
+        add_project,
+        inputs=[new_name, new_path, with_extract],
+        outputs=[add_status, project_picker, new_name, new_path],
+        concurrency_limit=1,   # one build at a time
+    )
+    demo.load(refresh_picker, outputs=project_picker)
 
 
 # dir="rtl" on <html> makes Gradio mirror the whole layout (rows, bubbles, textbox, buttons)

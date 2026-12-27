@@ -254,12 +254,53 @@ During development, the RTL question first produced SQL with an extra `scope = '
 
 ---
 
+## 📂 Working with several projects
+
+The chat can work on more than one source project. A dropdown above the chat chooses the project, and the agent then answers **only from that project's documentation**. Changing the project starts a new conversation, so answers from different projects never mix.
+
+### How it works ([src/projects.py](src/projects.py))
+Each project gets its own copy of every piece of data:
+
+| Data | Where it is kept |
+|---|---|
+| Vectors | Pinecone namespace `<PINECONE_NAMESPACE>-<name>` (for example `agent-docs-memory-card-game`) |
+| Structured data | `data/<name>/knowledge.json` |
+| Workflow | built the first time the project is used, then cached in memory |
+
+### Adding a project from the chat
+Open **➕ הוספת פרויקט** under the project dropdown:
+1. Enter a **name** (letters, digits, `-` and `_` only) and paste the **folder path** of a project that has Claude Code or Kiro md files.
+2. **🔍 בדיקה** checks the name and the folder and counts the md files. It reads from disk only, with no API call.
+3. **➕ הוספה ובניית אינדקס** saves the project to `projects.json`, runs the ingest workflow and selects the new project. If the index build fails, the project is removed from the list again.
+4. Optional: tick the checkbox to also extract the structured data. This makes one LLM call per file, so it is off by default.
+
+The first time a project is added, `projects.json` is created with the existing project as `default`. A project named `default` keeps the original `agent-docs` namespace and `data/knowledge.json`, so nothing needs to be rebuilt.
+
+> The app runs on `127.0.0.1` and reads local folders by path. Do not run it with `share=True`: anyone with the link could then make the server read folders on your machine.
+
+### Adding a project by hand
+1. Copy `projects.example.json` to `projects.json` and list your projects as `"name": "path"`. `projects.json` is in `.gitignore`, because it holds local paths.
+2. Build each project's data. Every script takes `--project NAME`:
+   ```bash
+   python src/projects.py                                  # list the projects and whether their data exists
+   python src/ingest_workflow.py --project another-project
+   python src/extract.py --project another-project
+   ```
+3. Restart `python src/app.py`.
+
+Without `--project`, a script uses the first project in the file.
+
+**No `projects.json`?** Everything works as before: one project called `default`, taken from `PROJECT_PATH`.
+
+---
+
 ## 📁 Project structure
 
 ```
 md-RAG/
 ├── src/
 │   ├── config.py           # keys, models, retrieval settings, and where each tool keeps its md files
+│   ├── projects.py         # the projects list (projects.json) → path, namespace, knowledge file per project
 │   ├── loader.py           # file discovery, loading and metadata
 │   ├── prepare.py          # Stage A: chunking → embedding → Pinecone
 │   ├── query_engine.py     # shared query blocks + Stage A linear query engine
@@ -271,9 +312,11 @@ md-RAG/
 │   ├── draw_workflow.py    # draws both workflows into docs/
 │   └── app.py              # chat UI (Gradio), runs the query Workflow
 ├── data/
-│   └── knowledge.json      # Stage C: the extracted structured data
+│   ├── knowledge.json      # Stage C: the extracted structured data (single-project mode)
+│   └── <name>/knowledge.json  # the same, per project, when projects.json is used
 ├── docs/                   # generated workflow diagrams (HTML)
 ├── .env.example
+├── projects.example.json   # template for projects.json (several projects)
 ├── requirements.txt
 └── README.md
 ```
@@ -354,6 +397,32 @@ python src/query_workflow.py
 python src/draw_workflow.py
 ```
 Writes `docs/query_workflow.html` and `docs/ingest_workflow.html`.
+
+### 8. Try the project selector
+The feature is on the `feature/project-selector` branch:
+```bash
+git checkout feature/project-selector
+python src/app.py
+```
+A quick test with a small demo project (a few Cohere calls):
+1. Create a folder, for example `C:\demo-proj`, with one `CLAUDE.md` file:
+   ```markdown
+   # Demo
+   The primary color of this project is green (#16A34A).
+   ```
+2. In the chat, open **➕ הוספת פרויקט**. Enter the name `demo` and the path `C:\demo-proj`.
+3. Click **🔍 בדיקה**. It should report 1 md file found.
+4. Click **➕ הוספה ובניית אינדקס** and wait for "✅ הפרויקט demo נוסף ונבחר".
+5. Ask "What is the primary color?". The answer should be **green**, taken only from the demo project.
+6. Choose `default` in the dropdown. The chat is cleared, and the same question answers from the original project.
+
+From the terminal, every script takes `--project NAME` (see [Working with several projects](#-working-with-several-projects)):
+```bash
+python src/projects.py                         # list the projects and whether their data exists
+python src/query_workflow.py --project demo    # ask about one project, without the UI
+```
+
+> Adding a project creates `projects.json` in the repo root. It is in `.gitignore`, because it holds local paths.
 
 ### Running Stage A
 The linear Stage A pipeline is kept for comparison:
@@ -444,6 +513,7 @@ Yes, three times:
 - [x] **Stage A**: semantic query MVP (Loading, Chunking, Embedding, Pinecone, Retrieve, Rerank, Synthesize, Gradio)
 - [x] **Stage B**: event-driven architecture with LlamaIndex Workflows, validations and result-based routing (query rewrite and retry)
 - [x] **Stage C**: structured data extraction (decisions, rules, warnings) and a Router that chooses between semantic search and structured retrieval (text-to-SQL)
+- [x] **Project selector**: several source projects, each with its own namespace and structured data, chosen from the chat
 
 ---
 
